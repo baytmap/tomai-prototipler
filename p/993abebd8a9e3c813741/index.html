@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="tr">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:"><meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İstanbul Trafik Nabzı — PoC · TomAI prototipi</title>
+<style>
+/* ============================================================
+   TOMAI PROTOTİP İSKELETİ — bu bölümü değiştirmeyin.
+   Bileşenler "tp-" önekiyle başlar. Prototipe özel CSS, en alttaki
+   "PROTOTİPE ÖZEL" bölümüne yazılır. Genel element seçicisi
+   (svg, button, div, * gibi) eklemeyin; bileşen sınıflarını kullanın.
+   ============================================================ */
+:root {
+  --tp-bg: #eef2f4; --tp-yuzey: #ffffff; --tp-yuzey-2: #f6f8f9; --tp-murekkep: #13212b; --tp-soluk: #5b6b75;
+  --tp-cizgi: #d5dde1; --tp-vurgu: #0b6e69; --tp-vurgu-koyu: #085752; --tp-vurgu-acik: #dcefec;
+  --tp-ust: #102029; --tp-ust-2: #1a2e39; --tp-ust-yazi: #e6eef1; --tp-ust-soluk: #9db1bb;
+  --tp-ok: #17804a; --tp-ok-acik: #e0f3e8; --tp-uyari: #a35a00; --tp-uyari-acik: #fff0d9; --tp-hata: #c0352b; --tp-hata-acik: #fde8e6;
+  --tp-pasif: #8e9aa1; --tp-pasif-acik: #eceff1;
+  /* Veri serileri (rotalar, kuryeler, grafikler) için ayırt edilebilir renkler */
+  --tp-s1: #0b6e69; --tp-s2: #e2711d; --tp-s3: #5b5bd6; --tp-s4: #c2398a; --tp-s5: #2f8fd8; --tp-s6: #7a9a16; --tp-s7: #a0522d; --tp-s8: #4b5563;
+  --tp-yol: #ffffff; --tp-su: #b9d8ee; --tp-yesil: #d9ead3; --tp-zemin: #f4f2ec;
+  --tp-f: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --tp-f-baslik: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --tp-f-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --tp-r: 12px; --tp-r-k: 8px; --tp-golge: 0 1px 2px rgb(16 32 41 / .06), 0 6px 18px rgb(16 32 41 / .06);
+  --tp-gecis: 160ms ease;
+  color-scheme: light;
+}
+.tp-koyu {
+  --tp-bg: #0d171d; --tp-yuzey: #15222a; --tp-yuzey-2: #1b2b34; --tp-murekkep: #e3ecef; --tp-soluk: #9aadb6; --tp-cizgi: #2a3b45;
+  --tp-vurgu: #3fbfae; --tp-vurgu-koyu: #5fd3c3; --tp-vurgu-acik: #143531; --tp-ok: #5ccf8e; --tp-ok-acik: #133023; --tp-uyari: #f1a65a;
+  --tp-uyari-acik: #3a2814; --tp-hata: #ff8a7d; --tp-hata-acik: #3d1915; --tp-pasif-acik: #22323b; --tp-zemin: #172630; --tp-yol: #2b3d48; --tp-su: #1f4058; --tp-yesil: #1d3327;
+  color-scheme: dark;
+}
+.tp *, .tp *::before, .tp *::after { box-sizing: border-box; }
+body.tp { margin: 0; background: var(--tp-bg); color: var(--tp-murekkep); font: 15px/1.5 var(--tp-f); min-height: 100vh; }
+.tp h1, .tp h2, .tp h3 { font-family: var(--tp-f-baslik); margin: 0; line-height: 1.25; }
+.tp p { margin: 0; }
+.tp-ik { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: inline-block; vertical-align: middle; }
+.tp-ik.k { width: 15px; height: 15px; } .tp-ik.b { width: 22px; height: 22px; }
+.tp :focus-visible { outline: 3px solid color-mix(in srgb, var(--tp-vurgu) 55%, transparent); outline-offset: 2px; border-radius: 6px; }
+.tp [hidden] { display: none !important; }
+.tp-gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Üst şerit: marka, aşamalar, durum ---------- */
+.tp-ust { background: var(--tp-ust); color: var(--tp-ust-yazi); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px clamp(14px, 2.5vw, 28px); }
+.tp-marka { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tp-marka-ikon { width: 38px; height: 38px; border-radius: 10px; background: var(--tp-vurgu); color: #fff; display: grid; place-items: center; flex: none; }
+.tp-marka b { display: block; font: 600 1.05rem/1.2 var(--tp-f-baslik); }
+.tp-marka small { display: block; color: var(--tp-ust-soluk); font-size: .8rem; }
+.tp-asamalar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.tp-asama { display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid #2c4350; background: var(--tp-ust-2); color: var(--tp-ust-yazi); font: inherit; cursor: pointer; text-align: left; transition: background var(--tp-gecis), border-color var(--tp-gecis); }
+.tp-asama:hover { border-color: var(--tp-vurgu); }
+.tp-asama .no { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #2c4350; font: 700 .8rem var(--tp-f-baslik); flex: none; }
+.tp-asama b { display: block; font-size: .86rem; line-height: 1.15; }
+.tp-asama small { display: block; font-size: .74rem; color: var(--tp-ust-soluk); line-height: 1.15; }
+.tp-asama[aria-pressed="true"] { background: #fff; color: var(--tp-ust); border-color: #fff; }
+.tp-asama[aria-pressed="true"] .no { background: var(--tp-vurgu); color: #fff; }
+.tp-asama[aria-pressed="true"] small { color: var(--tp-soluk); }
+.tp-asama.gecti .no { background: var(--tp-ok); color: #fff; }
+.tp-ust-sag { display: flex; gap: 8px; align-items: center; }
+.tp-ust .tp-ikon-btn { background: var(--tp-ust-2); border-color: #2c4350; color: var(--tp-ust-yazi); }
+@media (max-width: 1100px) { .tp-ust { grid-template-columns: 1fr auto; } .tp-asamalar { grid-column: 1 / -1; justify-content: flex-start; order: 3; } }
+
+/* ---------- Simülasyon kontrol çubuğu (yapışkan) ---------- */
+.tp-kontrol { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--tp-yuzey) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--tp-cizgi); padding: 10px clamp(14px, 2.5vw, 28px); display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.tp-kontrol-grup { display: flex; gap: 6px; align-items: center; }
+.tp-zaman { flex: 1 1 260px; display: grid; gap: 4px; min-width: 200px; }
+.tp-zaman-ust { display: flex; justify-content: space-between; font-size: .8rem; color: var(--tp-soluk); font-variant-numeric: tabular-nums; }
+.tp-zaman-ust b { color: var(--tp-murekkep); }
+.tp-ilerleme { position: relative; height: 8px; border-radius: 999px; background: var(--tp-pasif-acik); overflow: visible; }
+.tp-ilerleme > i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--tp-vurgu); transition: width 240ms linear; }
+.tp-ilerleme > span { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--tp-soluk); border-radius: 1px; }
+.tp-ilerleme > span::after { content: attr(data-etiket); position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-size: .7rem; color: var(--tp-soluk); white-space: nowrap; }
+.tp-durum-yazi { display: inline-flex; align-items: center; gap: 7px; font-size: .86rem; color: var(--tp-soluk); }
+.tp-durum-yazi i { width: 9px; height: 9px; border-radius: 50%; background: var(--tp-pasif); }
+.tp-durum-yazi.calisiyor i { background: var(--tp-ok); animation: tp-nabiz 1.2s ease-in-out infinite; }
+@keyframes tp-nabiz { 50% { opacity: .3; } }
+
+/* ---------- Aşama özeti (açılır) ---------- */
+.tp-ozet { margin: 14px clamp(14px, 2.5vw, 28px) 0; background: var(--tp-yuzey); border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r); box-shadow: var(--tp-golge); }
+.tp-ozet > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.tp-ozet > summary::-webkit-details-marker { display: none; }
+.tp-ozet > summary .tp-ik:last-child { margin-left: auto; transition: transform var(--tp-gecis); color: var(--tp-soluk); }
+.tp-ozet[open] > summary .tp-ik:last-child { transform: rotate(180deg); }
+.tp-ozet-icerik { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; padding: 0 16px 16px; font-size: .9rem; }
+.tp-ozet-icerik h3 { font-size: .78rem; color: var(--tp-soluk); font-weight: 600; margin-bottom: 4px; }
+.tp-ozet-icerik ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+@media (max-width: 900px) { .tp-ozet-icerik { grid-template-columns: 1fr; } }
+
+/* ---------- Ana düzen: sol ayarlar · orta sahne · sağ ekranlar ---------- */
+.tp-duzen { display: grid; grid-template-columns: 300px minmax(0, 1fr) 380px; gap: 16px; padding: 16px clamp(14px, 2.5vw, 28px) 28px; max-width: 1760px; margin: 0 auto; align-items: start; }
+.tp-sutun { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 1280px) { .tp-duzen { grid-template-columns: 280px minmax(0, 1fr); } .tp-duzen > .tp-sag { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); } }
+@media (max-width: 860px) { .tp-duzen { grid-template-columns: 1fr; } }
+
+/* ---------- Kart ---------- */
+.tp-kart { background: var(--tp-yuzey); border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r); box-shadow: var(--tp-golge); padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.tp-kart-bas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tp-kart-bas h2 { font-size: 1rem; font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+.tp-kart-bas h2 .tp-ik { color: var(--tp-vurgu); }
+.tp-aciklama { font-size: .84rem; color: var(--tp-soluk); }
+
+/* ---------- Düğmeler ---------- */
+.tp-btn { font: 600 .9rem var(--tp-f); display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 14px; border-radius: var(--tp-r-k); border: 1px solid var(--tp-cizgi); background: var(--tp-yuzey); color: var(--tp-murekkep); cursor: pointer; transition: background var(--tp-gecis), border-color var(--tp-gecis), transform var(--tp-gecis), box-shadow var(--tp-gecis); white-space: nowrap; }
+.tp-btn:hover { border-color: var(--tp-vurgu); color: var(--tp-vurgu); }
+.tp-btn:active { transform: translateY(1px); }
+.tp-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.tp-btn.birincil { background: var(--tp-vurgu); border-color: var(--tp-vurgu); color: #fff; }
+.tp-btn.birincil:hover { background: var(--tp-vurgu-koyu); color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--tp-vurgu) 30%, transparent); }
+.tp-btn.hayalet { border-color: transparent; background: transparent; }
+.tp-btn.hayalet:hover { background: var(--tp-yuzey-2); }
+.tp-ikon-btn { width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; border-radius: var(--tp-r-k); border: 1px solid var(--tp-cizgi); background: var(--tp-yuzey); color: var(--tp-soluk); cursor: pointer; transition: background var(--tp-gecis), color var(--tp-gecis), border-color var(--tp-gecis); }
+.tp-ikon-btn:hover { color: var(--tp-vurgu); border-color: var(--tp-vurgu); }
+.tp-segment { display: inline-flex; border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r-k); background: var(--tp-yuzey); overflow: hidden; }
+.tp-segment button { font: 600 .82rem var(--tp-f); border: 0; background: transparent; color: var(--tp-soluk); padding: 7px 11px; cursor: pointer; transition: background var(--tp-gecis), color var(--tp-gecis); }
+.tp-segment button + button { border-left: 1px solid var(--tp-cizgi); }
+.tp-segment button:hover { color: var(--tp-murekkep); background: var(--tp-yuzey-2); }
+.tp-segment button[aria-pressed="true"] { background: var(--tp-vurgu-acik); color: var(--tp-vurgu); }
+@media (max-width: 600px) { .tp-kontrol .tp-btn.birincil { flex: 1 1 100%; } }
+
+/* ---------- Rozetler (ürün, durum) ---------- */
+.tp-rozet { display: inline-flex; align-items: center; gap: 5px; font: 600 .74rem/1.3 var(--tp-f); padding: 3px 9px; border-radius: 999px; background: var(--tp-vurgu-acik); color: var(--tp-vurgu); white-space: nowrap; }
+.tp-rozet.urun::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tp-rozet.ok { background: var(--tp-ok-acik); color: var(--tp-ok); }
+.tp-rozet.uyari, .tp-rozet.beta { background: var(--tp-uyari-acik); color: var(--tp-uyari); }
+.tp-rozet.hata { background: var(--tp-hata-acik); color: var(--tp-hata); }
+.tp-rozet.pasif, .tp-rozet.dis { background: var(--tp-pasif-acik); color: var(--tp-soluk); }
+
+/* ---------- KPI kutuları ---------- */
+.tp-kpiler { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tp-kpi { background: var(--tp-yuzey); border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r); padding: 12px 14px; display: grid; gap: 4px; box-shadow: var(--tp-golge); }
+.tp-kpi .etiket { font-size: .8rem; color: var(--tp-soluk); display: flex; align-items: center; gap: 6px; }
+.tp-kpi .deger { font: 650 1.6rem/1.1 var(--tp-f-baslik); font-variant-numeric: tabular-nums; }
+.tp-kpi .alt { font-size: .78rem; color: var(--tp-soluk); }
+.tp-kpi.ok { border-color: color-mix(in srgb, var(--tp-ok) 45%, var(--tp-cizgi)); } .tp-kpi.ok .deger { color: var(--tp-ok); }
+.tp-kpi.hata { border-color: color-mix(in srgb, var(--tp-hata) 45%, var(--tp-cizgi)); } .tp-kpi.hata .deger { color: var(--tp-hata); }
+.tp-cubuk { height: 6px; border-radius: 999px; background: var(--tp-pasif-acik); overflow: hidden; }
+.tp-cubuk > i { display: block; height: 100%; background: var(--tp-vurgu); border-radius: inherit; transition: width 300ms ease; }
+
+/* ---------- Harita ve grafik alanları (SVG yalnızca burada genişler) ---------- */
+.tp-harita { position: relative; border-radius: var(--tp-r-k); overflow: hidden; background: var(--tp-zemin); border: 1px solid var(--tp-cizgi); aspect-ratio: 16 / 10; min-height: 320px; }
+.tp-harita > svg { display: block; width: 100%; height: 100%; }
+.tp-harita-ust { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+.tp-harita-ust > * { pointer-events: auto; }
+.tp-lejant { position: absolute; left: 10px; bottom: 10px; background: color-mix(in srgb, var(--tp-yuzey) 92%, transparent); border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r-k); padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .78rem; max-width: calc(100% - 20px); }
+.tp-lejant span { display: inline-flex; align-items: center; gap: 6px; }
+.tp-lejant i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.tp-grafik > svg { display: block; width: 100%; height: auto; }
+.tp-grafik text { fill: var(--tp-soluk); font: 11px var(--tp-f); }
+
+/* ---------- Sekmeler ---------- */
+.tp-sekmeler { display: flex; gap: 2px; border-bottom: 1px solid var(--tp-cizgi); overflow-x: auto; }
+.tp-sekmeler button { font: 600 .86rem var(--tp-f); border: 0; background: none; color: var(--tp-soluk); padding: 9px 12px; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; transition: color var(--tp-gecis), border-color var(--tp-gecis); }
+.tp-sekmeler button:hover { color: var(--tp-murekkep); }
+.tp-sekmeler button[aria-selected="true"] { color: var(--tp-vurgu); border-bottom-color: var(--tp-vurgu); }
+
+/* ---------- Liste, tablo, günlük ---------- */
+.tp-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tp-liste li { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 6px; font-size: .88rem; transition: background var(--tp-gecis); }
+.tp-liste li:hover { background: var(--tp-yuzey-2); }
+.tp-liste li > :last-child { margin-left: auto; }
+.tp-liste li.pasif { color: var(--tp-pasif); }
+.tp-tablo { overflow: auto; max-height: 360px; border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r-k); }
+.tp-tablo table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+.tp-tablo th, .tp-tablo td { padding: 8px 10px; border-bottom: 1px solid var(--tp-cizgi); text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tp-tablo th { position: sticky; top: 0; background: var(--tp-yuzey-2); font-size: .78rem; color: var(--tp-soluk); font-weight: 600; }
+.tp-tablo tbody tr:hover td { background: var(--tp-yuzey-2); }
+.tp-tablo tr.vurgu td { background: var(--tp-vurgu-acik); font-weight: 600; }
+.tp-gunluk { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; display: grid; gap: 0; font-size: .84rem; }
+.tp-gunluk li { display: grid; grid-template-columns: 52px 18px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 4px; border-bottom: 1px solid var(--tp-cizgi); animation: tp-gir 220ms ease; }
+.tp-gunluk time { font: .76rem var(--tp-f-mono); color: var(--tp-soluk); padding-top: 2px; }
+.tp-gunluk .tp-ik { width: 16px; height: 16px; margin-top: 2px; color: var(--tp-soluk); }
+.tp-gunluk li.ok .tp-ik { color: var(--tp-ok); } .tp-gunluk li.uyari .tp-ik { color: var(--tp-uyari); } .tp-gunluk li.hata .tp-ik { color: var(--tp-hata); } .tp-gunluk li.bilgi .tp-ik { color: var(--tp-vurgu); }
+@keyframes tp-gir { from { opacity: 0; transform: translateY(-3px); } }
+.tp-kod { font: .8rem/1.55 var(--tp-f-mono); background: var(--tp-ust); color: #d6e4ea; padding: 12px; border-radius: var(--tp-r-k); overflow-x: auto; margin: 0; }
+.tp-kutu { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--tp-r-k); font-size: .86rem; background: var(--tp-vurgu-acik); }
+.tp-kutu.uyari { background: var(--tp-uyari-acik); color: var(--tp-uyari); } .tp-kutu.ok { background: var(--tp-ok-acik); color: var(--tp-ok); } .tp-kutu.hata { background: var(--tp-hata-acik); color: var(--tp-hata); }
+.tp-bos { text-align: center; padding: 28px 12px; color: var(--tp-soluk); display: grid; gap: 8px; justify-items: center; font-size: .88rem; }
+.tp-bos .tp-ik { width: 30px; height: 30px; color: var(--tp-vurgu); }
+
+/* ---------- Telefon çerçevesi (sürücü/kurye uygulaması önizlemesi) ---------- */
+.tp-telefon { width: min(300px, 100%); margin: 0 auto; border-radius: 30px; border: 8px solid var(--tp-ust); background: var(--tp-yuzey); overflow: hidden; box-shadow: var(--tp-golge); }
+.tp-telefon-ust { background: var(--tp-ust); color: #fff; padding: 10px 14px; display: grid; gap: 2px; }
+.tp-telefon-ust b { font-size: 1.15rem; }
+.tp-telefon-govde { padding: 12px; display: grid; gap: 10px; font-size: .88rem; }
+
+/* ---------- Form öğeleri ---------- */
+.tp-alan { display: grid; gap: 5px; font-size: .84rem; }
+.tp-alan > span { color: var(--tp-soluk); font-weight: 600; display: flex; justify-content: space-between; }
+.tp-alan input[type="range"] { accent-color: var(--tp-vurgu); width: 100%; }
+.tp-alan input[type="text"], .tp-alan input[type="number"], .tp-alan select { font: inherit; font-size: .9rem; padding: 8px 10px; border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r-k); background: var(--tp-yuzey-2); color: var(--tp-murekkep); width: 100%; }
+.tp-secenekler { display: grid; gap: 6px; }
+.tp-secenek { display: grid; gap: 2px; text-align: left; font: inherit; padding: 10px 12px; border-radius: var(--tp-r-k); border: 1px solid var(--tp-cizgi); background: var(--tp-yuzey); color: inherit; cursor: pointer; transition: border-color var(--tp-gecis), background var(--tp-gecis); }
+.tp-secenek:hover { border-color: var(--tp-vurgu); }
+.tp-secenek[aria-pressed="true"] { border-color: var(--tp-vurgu); background: var(--tp-vurgu-acik); }
+.tp-secenek small { color: var(--tp-soluk); font-size: .78rem; }
+.tp-secenek:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ---------- Bildirim ---------- */
+.tp-bildirimler { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: grid; gap: 8px; width: min(340px, calc(100vw - 32px)); }
+.tp-bildirim { display: flex; gap: 10px; align-items: flex-start; background: var(--tp-yuzey); border: 1px solid var(--tp-cizgi); border-left: 4px solid var(--tp-vurgu); border-radius: var(--tp-r-k); padding: 10px 12px; box-shadow: 0 10px 28px rgb(16 32 41 / .18); font-size: .88rem; animation: tp-gir 200ms ease; }
+.tp-bildirim.ok { border-left-color: var(--tp-ok); } .tp-bildirim.uyari { border-left-color: var(--tp-uyari); } .tp-bildirim.hata { border-left-color: var(--tp-hata); }
+
+@media (prefers-reduced-motion: reduce) { .tp *, .tp *::before, .tp *::after { animation: none !important; transition: none !important; } }
+
+/* ============================================================
+   PROTOTİPE ÖZEL — prototipin kendi CSS'i yalnızca buraya yazılır.
+   ============================================================ */
+#tpIlerleme { cursor: pointer; }
+.ist-harita text { font: 600 20px var(--tp-f); fill: var(--tp-soluk); paint-order: stroke; stroke: var(--tp-zemin); stroke-width: 5px; stroke-linejoin: round; }
+.ist-harita text.su-ad { font-style: italic; fill: var(--tp-s5); stroke: var(--tp-su); }
+.ist-blok { fill: color-mix(in srgb, var(--tp-cizgi) 50%, var(--tp-zemin)); }
+.ist-yesil { fill: var(--tp-yesil); }
+.ist-su { fill: var(--tp-su); }
+.ist-tali { fill: none; stroke: var(--tp-yol); stroke-width: 5; stroke-linecap: round; }
+.ist-kasa { fill: none; stroke: var(--tp-cizgi); stroke-linecap: round; }
+.ist-seg { fill: none; stroke: var(--tp-ok); stroke-linecap: round; transition: stroke 300ms; }
+.ist-seg[data-s="S"] { stroke: var(--tp-uyari); } .ist-seg[data-s="K"] { stroke: var(--tp-hata); }
+.ist-vur { fill: none; stroke: transparent; stroke-width: 28; cursor: pointer; pointer-events: stroke; }
+.ist-secim { fill: none; stroke: var(--tp-murekkep); stroke-linecap: round; opacity: 0; }
+.ist-secim.on { opacity: .8; }
+.ist-anom { fill: none; stroke: var(--tp-s3); stroke-width: 24; stroke-dasharray: 6 8; stroke-linecap: round; opacity: 0; }
+.ist-anom.on { opacity: .7; animation: ist-akis 1s linear infinite; }
+@keyframes ist-akis { to { stroke-dashoffset: -28; } }
+.ist-prob { fill: var(--tp-yuzey); stroke: var(--tp-s8); stroke-width: 2.5; }
+.ist-olay circle { fill: var(--tp-yuzey); stroke: var(--tp-hata); stroke-width: 3; }
+.ist-olay use { fill: none; stroke: var(--tp-hata); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ist-olay.is circle, .ist-olay.is use { stroke: var(--tp-uyari); }
+.ist-harita .ist-rozet rect { fill: var(--tp-yuzey); stroke: var(--tp-cizgi); }
+.ist-harita .ist-rozet text { font-size: 18px; fill: var(--tp-murekkep); stroke: none; }
+.ist-etki path { fill: none; stroke: var(--tp-s3); stroke-width: 4; stroke-dasharray: 10 8; }
+.ist-harita .ist-etki text { fill: var(--tp-s3); font-weight: 700; }
+.tp-grafik .ist-grafik text { font-size: 12.5px; }
+.ist-kilavuz { stroke: var(--tp-cizgi); stroke-width: 1; }
+.ist-ogrenme { fill: var(--tp-pasif-acik); }
+.ist-fa { fill: none; stroke: var(--tp-s2); stroke-width: 2.5; }
+.ist-fa-n { fill: var(--tp-s2); }
+.ist-std { fill: none; stroke: var(--tp-s8); stroke-width: 2; stroke-dasharray: 5 4; }
+.ist-bugun { fill: none; stroke: var(--tp-s1); stroke-width: 2.6; }
+.ist-kband { fill: var(--tp-hata-acik); }
+.ist-simdi { stroke: var(--tp-s3); stroke-width: 1.5; }
+.ist-hafta { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.ist-hafta > div { border: 1px solid var(--tp-cizgi); border-radius: 6px; padding: 6px; font-size: .8rem; background: var(--tp-yuzey-2); display: grid; gap: 2px; align-content: start; }
+.ist-hafta > div.simdi { border-color: var(--tp-vurgu); background: var(--tp-vurgu-acik); }
+.ist-detay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: .88rem; }
+.ist-detay small { display: block; color: var(--tp-soluk); font-size: .78rem; }
+.ist-alt { font-size: .82rem; font-weight: 600; color: var(--tp-soluk); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ist-ozl { display: grid; gap: 3px; }
+.ist-panel { display: grid; gap: 12px; padding-top: 10px; }
+</style>
+</head>
+<body class="tp">
+
+<!-- İkon seti: <svg class="tp-ik"><use href="#tp-oynat"/></svg> — yeni ikon gerekirse buraya <symbol> ekleyin; emoji kullanmayın. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="tp-oynat" viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z"/></symbol>
+  <symbol id="tp-duraklat" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></symbol>
+  <symbol id="tp-ileri" viewBox="0 0 24 24"><path d="M5 5v14l9-7z"/><path d="M18 5v14"/></symbol>
+  <symbol id="tp-sifirla" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></symbol>
+  <symbol id="tp-hiz" viewBox="0 0 24 24"><path d="M12 14l4-5"/><path d="M4.5 18a9 9 0 1 1 15 0"/></symbol>
+  <symbol id="tp-harita" viewBox="0 0 24 24"><path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="tp-katman" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="tp-konum" viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="tp-depo" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6"/></symbol>
+  <symbol id="tp-kurye" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h4l3-6h4l1 6"/><path d="M13 11l-2-4H8"/></symbol>
+  <symbol id="tp-kamyon" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></symbol>
+  <symbol id="tp-rota" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></symbol>
+  <symbol id="tp-trafik" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="3"/><circle cx="12" cy="8" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="16" r="1.4"/></symbol>
+  <symbol id="tp-grafik" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="tp-saat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="tp-tamam" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></symbol>
+  <symbol id="tp-uyari" viewBox="0 0 24 24"><path d="M10.3 4.3L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.2v.3"/></symbol>
+  <symbol id="tp-hata" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+  <symbol id="tp-bilgi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></symbol>
+  <symbol id="tp-ayar" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="tp-liste" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="tp-telefon" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="tp-ekran" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M8 20.5h8"/></symbol>
+  <symbol id="tp-kod" viewBox="0 0 24 24"><path d="M8.5 8L4.5 12l4 4M15.5 8l4 4-4 4"/></symbol>
+  <symbol id="tp-ara" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></symbol>
+  <symbol id="tp-asagi" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="tp-ay" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="tp-gunes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="tp-koni" viewBox="0 0 24 24"><path d="M12 3l6 17H6z"/><path d="M8.5 13h7M10 8.5h4M4 20.5h16"/></symbol>
+  <symbol id="tp-takvim" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+</defs></svg>
+
+<header class="tp-ust">
+  <div class="tp-marka">
+    <span class="tp-marka-ikon"><svg class="tp-ik b"><use href="#tp-trafik"/></svg></span>
+    <div><b>İstanbul Trafik Nabzı — PoC</b><small>Anomali, tekrarlayan sıkışıklık ve koridor uyarıları · sahte veri, ağ isteği yok</small></div>
+  </div>
+  <nav class="tp-asamalar" id="tpAsamalar" aria-label="Yol haritası aşamaları">
+    <button class="tp-asama" aria-pressed="true" data-asama="0"><span class="no">1</span><span><b>PoC</b><small>2–3 hf + 14 gün öğrenme</small></span></button>
+    <button class="tp-asama" aria-pressed="false" data-asama="1"><span class="no">2</span><span><b>MVP</b><small>6–8 hafta</small></span></button>
+    <button class="tp-asama" aria-pressed="false" data-asama="2"><span class="no">3</span><span><b>Üretim</b><small>3+ ay</small></span></button>
+  </nav>
+  <div class="tp-ust-sag">
+    <span class="tp-rozet pasif">Sahte veri</span>
+    <button class="tp-ikon-btn" id="tpTema" aria-label="Koyu temayı aç/kapat"><svg class="tp-ik"><use href="#tp-ay"/></svg></button>
+  </div>
+</header>
+
+<!-- Simülasyon kontrol çubuğu: oynat/duraklat, adım, sıfırla, hız, zaman çizelgesi. Kimlikleri koruyun. -->
+<div class="tp-kontrol" role="region" aria-label="Simülasyon kontrolleri">
+  <div class="tp-kontrol-grup">
+    <button class="tp-btn birincil" id="tpOynat"><svg class="tp-ik"><use href="#tp-oynat"/></svg><span>Simülasyonu başlat</span></button>
+    <button class="tp-ikon-btn" id="tpAdim" aria-label="Bir adım ilerlet (30 dk = 15 tile taraması)"><svg class="tp-ik"><use href="#tp-ileri"/></svg></button>
+    <button class="tp-ikon-btn" id="tpSifirla" aria-label="Sıfırla"><svg class="tp-ik"><use href="#tp-sifirla"/></svg></button>
+  </div>
+  <div class="tp-segment" role="group" aria-label="Oynatma hızı" id="tpHiz">
+    <button data-hiz="0.5" aria-pressed="false">0,5×</button><button data-hiz="1" aria-pressed="true">1×</button><button data-hiz="2" aria-pressed="false">2×</button><button data-hiz="4" aria-pressed="false">4×</button>
+  </div>
+  <div class="tp-zaman">
+    <div class="tp-zaman-ust"><span class="tp-durum-yazi" id="tpDurum"><i></i><span>Hazır</span></span><span>Simülasyon saati <b id="tpSaat">00:00</b></span></div>
+    <div class="tp-ilerleme" id="tpIlerleme" title="Tıklayarak istediğin güne atla"><i></i></div>
+  </div>
+</div>
+
+<details class="tp-ozet" id="tpOzet" open>
+  <summary><svg class="tp-ik"><use href="#tp-rota"/></svg><span id="tpOzetBaslik">PoC · hedef ve başarı ölçütü</span><svg class="tp-ik"><use href="#tp-asagi"/></svg></summary>
+  <div class="tp-ozet-icerik">
+    <div><h3>Hedef</h3><p id="ozHedef"></p></div>
+    <div><h3>Adımlar</h3><ul id="ozAdim"></ul></div>
+    <div><h3>Başarı ölçütü</h3><p id="ozBasari"></p></div>
+  </div>
+</details>
+
+<main class="tp-duzen">
+  <aside class="tp-sutun tp-sol">
+    <section class="tp-kart">
+      <div class="tp-kart-bas"><h2><svg class="tp-ik"><use href="#tp-ayar"/></svg>Senaryo</h2></div>
+      <div class="tp-secenekler" id="senaryoG">
+        <button class="tp-secenek" aria-pressed="true" data-s="ay"><b>Tüm ay baştan</b><small>21 Eki 00:00 → 21 Kas 24:00 · öğrenme ile başlar</small></button>
+        <button class="tp-secenek" aria-pressed="false" data-s="s0"><b>S₀ anı</b><small>3 Kas 24:00 · 14 günlük standart oluşur, anomali açılır</small></button>
+        <button class="tp-secenek" aria-pressed="false" data-s="17"><b>17 Kasım 14:05 senaryo anı</b><small>TEM, 15 Temmuz kazası ve Barbaros</small></button>
+      </div>
+      <label class="tp-alan"><span>Güne atla <b id="gunYazi">21 Eki</b></span><input type="range" id="gunAtla" min="0" max="31" value="0"></label>
+      <label class="tp-alan"><span>Anomali skor eşiği (robust z) <b id="esikYazi">3,0</b></span><input type="range" id="esik" min="2" max="5" step="0.5" value="3"></label>
+      <div class="tp-tablo"><table><thead><tr><th>road_category</th><th>Kırmızı</th><th>Sarı</th><th>Yeşil</th></tr></thead><tbody id="esikTablo"></tbody></table></div>
+      <p class="tp-aciklama">Eşikler relative_speed üzerinden; başlangıç değeridir, pilotun ilk 4 haftasında kalibre edilir (varsayım). Kırmızı ≥ 3 dk sürerse ekip içi bildirim düşer.</p>
+    </section>
+    <section class="tp-kart">
+      <div class="tp-kart-bas"><h2><svg class="tp-ik"><use href="#tp-liste"/></svg>Bu aşamada çalışanlar</h2></div>
+      <ul class="tp-liste" id="ozListe"></ul>
+    </section>
+  </aside>
+
+  <section class="tp-sutun tp-orta">
+    <div class="tp-kpiler" id="tpKpiler"></div>
+    <section class="tp-kart">
+      <div class="tp-kart-bas">
+        <h2><svg class="tp-ik"><use href="#tp-harita"/></svg>İstanbul ağı · K/S/Y</h2>
+        <span class="tp-rozet urun" id="haritaKaynak">Vector Flow Tiles</span>
+        <span class="tp-rozet urun">Maps SDK JS</span>
+        <span class="tp-rozet urun">Incident Details</span>
+      </div>
+      <div class="tp-harita ist-harita" id="tpHarita">
+        <svg id="haritaSvg" viewBox="0 0 1000 625" role="img" aria-label="Stilize İstanbul yol ağı; segmentler trafik durumuna göre renkli"></svg>
+        <div class="tp-harita-ust"><span class="tp-rozet" id="hDurum"></span><span class="tp-rozet pasif" id="hBbox">bbox 1 + bbox 2</span></div>
+        <div class="tp-lejant" id="tpLejant">
+          <span><i style="background:var(--tp-ok)"></i>Yeşil</span><span><i style="background:var(--tp-uyari)"></i>Sarı</span><span><i style="background:var(--tp-hata)"></i>Kırmızı</span>
+          <span><i style="background:var(--tp-s3)"></i>Anomali</span><span><svg class="tp-ik k" style="color:var(--tp-hata)"><use href="#tp-uyari"/></svg>Olay</span>
+          <span><i style="background:var(--tp-yuzey);border:2px solid var(--tp-s8)"></i>Prob aracı</span><span><i style="background:var(--tp-s3);border-radius:2px;height:4px;width:16px"></i>Etki aktarımı (MVP+)</span>
+        </div>
+      </div>
+      <p class="tp-aciklama">Segmente tıkla ya da sağdaki listeden seç. Her simülasyon adımı 30 dakikadır ve 15 adet 2 dakikalık taramayı işler.</p>
+    </section>
+  </section>
+
+  <aside class="tp-sutun tp-sag">
+    <section class="tp-kart">
+      <div class="tp-sekmeler" role="tablist" id="tpSekmeler">
+        <button role="tab" id="sk0" aria-selected="true" aria-controls="tpEkran0">Canlı panel</button>
+        <button role="tab" id="sk1" aria-selected="false" aria-controls="tpEkran1" tabindex="-1">Kümülatif standart</button>
+        <button role="tab" id="sk2" aria-selected="false" aria-controls="tpEkran2" tabindex="-1">Anomali</button>
+      </div>
+      <div role="tabpanel" id="tpEkran0" aria-labelledby="sk0" class="ist-panel">
+        <label class="tp-alan"><span>Seçili segment</span><select id="segSec"></select></label>
+        <div id="e0Detay"></div>
+        <div id="e0Etki"></div>
+        <div class="ist-alt">Aktif olaylar <span class="tp-rozet urun">Incident Details</span></div>
+        <ul class="tp-liste" id="e0Olay"></ul>
+        <div class="ist-alt">Gerçekleşen kapanma süresi (medyan)</div>
+        <div class="tp-tablo"><table><thead><tr><th>Tür</th><th>n</th><th>Medyan</th></tr></thead><tbody id="e0Medyan"></tbody></table></div>
+        <div class="ist-alt">Bildirim akışı <span class="tp-rozet" id="e0Kitle">yalnızca ekip içi</span></div>
+        <ul class="tp-liste" id="e0Akis" style="max-height:240px;overflow:auto"></ul>
+      </div>
+      <div role="tabpanel" id="tpEkran1" aria-labelledby="sk1" class="ist-panel" hidden>
+        <div class="ist-hafta" id="e1Hafta"></div>
+        <div class="ist-alt">Haftalık anomali (ağ geneli) ve yanlış alarm oranı <span class="tp-rozet dis">TomTom dışı</span></div>
+        <div class="tp-grafik" id="e1Grafik"></div>
+        <div class="ist-alt" id="e1KovaBaslik"></div>
+        <div id="e1Kova"></div>
+      </div>
+      <div role="tabpanel" id="tpEkran2" aria-labelledby="sk2" class="ist-panel" hidden>
+        <div class="ist-alt" id="e2Baslik"></div>
+        <div class="tp-grafik" id="e2Egri"></div>
+        <div class="ist-alt">Anomali bölgeleri</div>
+        <div class="tp-tablo" style="max-height:260px"><table><thead><tr><th>Zaman</th><th>Segment</th><th>Standart</th><th>Şimdi</th><th>Skor</th><th>Olay</th><th>Sonuç</th></tr></thead><tbody id="e2Tablo"></tbody></table></div>
+        <div class="ist-alt">Kronik / aday koridorlar <span class="tp-rozet urun">Route Monitoring</span></div>
+        <div class="tp-tablo"><table><thead><tr><th>Koridor</th><th>Kırmızı gün</th><th>Durum</th><th>İzleme</th></tr></thead><tbody id="e2Kronik"></tbody></table></div>
+      </div>
+    </section>
+    <section class="tp-kart">
+      <div class="tp-kart-bas"><h2><svg class="tp-ik"><use href="#tp-liste"/></svg>Olay günlüğü</h2><span class="tp-rozet pasif">ağ isteği yok</span></div>
+      <ol class="tp-gunluk" id="tpGunluk"></ol>
+    </section>
+  </aside>
+</main>
+
+<div class="tp-bildirimler" id="tpBildirimler" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   İSKELET YARDIMCILARI — değiştirmeyin; prototip kodu bunları kullanır.
+   ============================================================ */
+const tp = {
+  ik: (ad, sinif = "") => `<svg class="tp-ik ${sinif}" aria-hidden="true"><use href="#tp-${ad}"/></svg>`,
+  esc: (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
+  /** Sağ altta kısa bildirim. tur: bilgi | ok | uyari | hata */
+  bildir(metin, tur = "bilgi", sure = 3500) {
+    const el = document.createElement("div");
+    el.className = `tp-bildirim ${tur}`;
+    el.innerHTML = `${tp.ik({ ok: "tamam", uyari: "uyari", hata: "hata" }[tur] || "bilgi")}<span>${tp.esc(metin)}</span>`;
+    document.getElementById("tpBildirimler").prepend(el);
+    setTimeout(() => el.remove(), sure);
+  },
+  /** Olay günlüğüne satır ekler. saat: "08:42" gibi simülasyon saati */
+  gunluk(metin, tur = "bilgi", saat = tp.saatMetni) {
+    const ol = document.getElementById("tpGunluk");
+    const li = document.createElement("li");
+    li.className = tur;
+    li.innerHTML = `<time>${tp.esc(saat)}</time>${tp.ik({ ok: "tamam", uyari: "uyari", hata: "hata" }[tur] || "bilgi")}<span>${tp.esc(metin)}</span>`;
+    ol.prepend(li);
+    while (ol.children.length > 200) ol.lastElementChild.remove();
+  },
+  saatMetni: "00:00",
+  /** Simülasyon saatini ve ilerleme çubuğunu günceller. oran: 0-1 */
+  zaman(saatMetni, oran) {
+    tp.saatMetni = saatMetni;
+    document.getElementById("tpSaat").textContent = saatMetni;
+    document.querySelector("#tpIlerleme > i").style.width = `${Math.max(0, Math.min(1, oran)) * 100}%`;
+  },
+  /** İlerleme çubuğuna işaret koyar (ör. aşama sınırları). */
+  isaretler(liste) {
+    const kap = document.getElementById("tpIlerleme");
+    kap.querySelectorAll("span").forEach((s) => s.remove());
+    for (const { oran, etiket } of liste) {
+      const s = document.createElement("span");
+      s.style.left = `${oran * 100}%`; s.dataset.etiket = etiket;
+      kap.append(s);
+    }
+  },
+  /** Oynat düğmesini ve durum yazısını çalışıyor/duraklatıldı durumuna getirir. */
+  calisiyor(evet, yazi) {
+    const b = document.getElementById("tpOynat");
+    b.querySelector("use").setAttribute("href", evet ? "#tp-duraklat" : "#tp-oynat");
+    b.querySelector("span").textContent = evet ? "Duraklat" : (yazi || "Devam et");
+    const d = document.getElementById("tpDurum");
+    d.classList.toggle("calisiyor", evet);
+    d.querySelector("span").textContent = evet ? "Çalışıyor" : (yazi === "Simülasyonu başlat" ? "Hazır" : "Duraklatıldı");
+  },
+  /** role=tablist içindeki sekmeleri bağlar (fare + ok tuşları). */
+  sekmeler(listeId, degisince = () => {}) {
+    const liste = document.getElementById(listeId);
+    const sekmeler = [...liste.querySelectorAll('[role="tab"]')];
+    const sec = (t, odak) => {
+      for (const s of sekmeler) {
+        const secili = s === t;
+        s.setAttribute("aria-selected", String(secili)); s.tabIndex = secili ? 0 : -1;
+        const p = document.getElementById(s.getAttribute("aria-controls")); if (p) p.hidden = !secili;
+      }
+      if (odak) t.focus();
+      degisince(sekmeler.indexOf(t));
+    };
+    sekmeler.forEach((s) => s.addEventListener("click", () => sec(s)));
+    liste.addEventListener("keydown", (e) => {
+      const i = sekmeler.indexOf(document.activeElement);
+      if (i < 0 || !["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+      sec(sekmeler[(i + (e.key === "ArrowRight" ? 1 : sekmeler.length - 1)) % sekmeler.length], true);
+    });
+    return sec;
+  },
+  /** aria-pressed ile tek seçimli düğme grubu (hız, senaryo, aşama). */
+  tekSecim(kapsayici, degisince) {
+    const kap = typeof kapsayici === "string" ? document.getElementById(kapsayici) : kapsayici;
+    kap.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b || !kap.contains(b) || b.disabled) return;
+      kap.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      degisince(b);
+    });
+  },
+};
+document.getElementById("tpTema").addEventListener("click", (e) => {
+  const koyu = document.body.classList.toggle("tp-koyu");
+  e.currentTarget.querySelector("use").setAttribute("href", koyu ? "#tp-gunes" : "#tp-ay");
+});
+</script>
+
+<script>
+/* ============================================================
+   PROTOTİP KODU — simülasyon durumu, sahte veri, çizim ve olaylar.
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const GUN = 32, BITIS = GUN * 1440, TIK = 30, SEN_DK = 27 * 1440 + 850;
+const AY = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"], GUNAD = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+const ASAMA = ["PoC", "MVP", "Üretim"];
+const pad = (n) => String(n).padStart(2, "0");
+const tarih = (dk) => { const t = new Date(Date.UTC(2026, 9, 21) + dk * 60000); return { gun: `${t.getUTCDate()} ${AY[t.getUTCMonth()]}`, kisa: `${pad(t.getUTCDate())}.${pad(t.getUTCMonth() + 1)}`, saat: `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`, gad: GUNAD[t.getUTCDay()] }; };
+const gunTuru = (d) => (d === 7 || d === 8) ? "oz" : ([0, 6].includes((3 + d) % 7) ? "hs" : "hi");
+const TURAD = { hi: "Hafta içi", hs: "Hafta sonu", oz: "Özel gün (28–29 Eki)" };
+const rnd = (a, b, c) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return x - Math.floor(x); };
+const G = (h, m, s) => Math.exp(-((h - m) ** 2) / (2 * s * s));
+const medyan = (s) => s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+const ESIK = { motorway: [.45, .7], trunk: [.42, .68], primary: [.35, .62], secondary: [.3, .58] };
+const sinif = (kat, v) => v < ESIK[kat][0] ? "K" : v < ESIK[kat][1] ? "S" : "Y";
+const SINIF = { K: ["hata", "Kırmızı"], S: ["uyari", "Sarı"], Y: ["ok", "Yeşil"] };
+const ANOM = [0, 0, 61, 47, 22], FA = [0, 0, 23, 15, 11];
+
+const SEG = [
+  { id: "kmo", ad: "Kuzey Marmara Otoyolu (YSS)", kisa: "KMO / YSS", kat: "motorway", yog: .32, b: 1, p: "M30 108 C250 98 450 84 600 80 C750 78 850 92 975 112" },
+  { id: "temw", ad: "TEM Kınalı–Mahmutbey", kisa: "TEM batı", kat: "motorway", yog: .55, b: 1, p: "M30 222 C120 214 190 214 250 218" },
+  { id: "temmh", ad: "TEM Mahmutbey–Hasdal", kisa: "TEM Mahmutbey–Hasdal", kat: "motorway", yog: .72, b: 1, p: "M250 218 C300 222 340 205 390 195", senaryo: 1 },
+  { id: "temfsm", ad: "TEM Hasdal–FSM Köprüsü", kisa: "FSM Köprüsü", kat: "motorway", yog: .7, b: 1, p: "M390 195 C470 182 560 178 680 185" },
+  { id: "teme", ad: "TEM Kavacık–Ümraniye", kisa: "TEM Anadolu", kat: "motorway", yog: .62, b: 2, p: "M680 185 C760 195 820 225 975 250" },
+  { id: "bag", ad: "Hasdal–Mecidiyeköy bağlantısı", kisa: "Hasdal bağlantısı", kat: "primary", yog: .6, b: 1, p: "M390 195 C410 250 430 290 450 335" },
+  { id: "d100w", ad: "D-100 Avcılar–Bakırköy", kisa: "D-100 batı", kat: "trunk", yog: .68, b: 1, p: "M30 470 C130 462 220 455 300 440" },
+  { id: "d100c", ad: "D-100 Bakırköy–Mecidiyeköy", kisa: "D-100 merkez", kat: "trunk", yog: .74, b: 1, p: "M300 440 C360 410 400 360 450 335", komsu: ["d100mz"] },
+  { id: "d100mz", ad: "D-100 Mecidiyeköy–Zincirlikuyu", kisa: "D-100 Mecidiyeköy–Zincirlikuyu", kat: "trunk", yog: .82, b: 1, p: "M450 335 C480 325 510 318 540 318", komsu: ["t15"], senaryo: 1 },
+  { id: "t15", ad: "15 Temmuz Şehitler Köprüsü", kisa: "15 Temmuz Köprüsü", kat: "trunk", yog: .78, b: 1, p: "M540 318 C590 322 630 330 680 345", senaryo: 1 },
+  { id: "d100e", ad: "D-100 Altunizade–Kozyatağı", kisa: "D-100 Anadolu", kat: "trunk", yog: .74, b: 2, p: "M680 345 C740 370 790 420 860 440 L975 452" },
+  { id: "barb", ad: "Barbaros Bulvarı", kisa: "Barbaros Bulvarı", kat: "primary", yog: .78, b: 1, p: "M540 318 C545 345 548 372 556 398", ogle: 1, senaryo: 1 },
+  { id: "sahil", ad: "Kennedy Caddesi (sahil)", kisa: "Kennedy Cad.", kat: "secondary", yog: .45, b: 1, p: "M60 522 C200 515 330 500 440 470" },
+  { id: "kad", ad: "Kadıköy–Bostancı sahil", kisa: "Bostancı sahil", kat: "secondary", yog: .5, b: 2, p: "M660 458 C730 486 810 505 920 520" },
+];
+const SID = (id) => SEG.findIndex((s) => s.id === id);
+const TIP = { accident: { ad: "Kaza", etki: .35, ik: "uyari" }, laneClosed: { ad: "Şerit kapalı", etki: .55, ik: "hata" }, roadWorks: { ad: "Yol çalışması", etki: .6, ik: "koni" }, roadClosed: { ad: "Yol kapalı", etki: .15, ik: "hata" } };
+const BOGAZ = [{ id: "t15", ad: "15 Temmuz Köprüsü", km: 6 }, { id: "temfsm", ad: "FSM Köprüsü (TEM)", km: 6.5 }, { id: "kmo", ad: "YSS Köprüsü (KMO)", km: 14 }, { id: null, ad: "Avrasya Tüneli", km: 5.4 }];
+const PAY = { t15: [.55, .30, .15], temfsm: [.6, .25, .15] };
+
+const mb = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const OLAY = (() => {
+  const r = mb(42), l = [], tipler = ["accident", "accident", "laneClosed", "roadWorks", "roadClosed"];
+  for (let d = 0; d < GUN; d++) for (let j = 0, k = 1 + Math.floor(r() * 2.4); j < k; j++) {
+    const tip = tipler[Math.floor(r() * tipler.length)]; let seg = Math.floor(r() * SEG.length);
+    if (d === 27 && SEG[seg].senaryo) seg = SID("kad");
+    const sure = tip === "accident" ? 30 + r() * 70 : tip === "laneClosed" ? 40 + r() * 110 : tip === "roadWorks" ? 120 + r() * 200 : 60 + r() * 120;
+    l.push({ tip, seg, bas: d * 1440 + 2 * Math.floor((360 + r() * 960) / 2), sure: 2 * Math.round(sure / 2), endTime: tip === "roadWorks" || (tip === "roadClosed" && r() < .5) });
+  }
+  l.push({ tip: "accident", seg: SID("t15"), bas: 27 * 1440 + 838, sure: 82, endTime: false, senaryo: true });
+  return l.sort((a, b) => a.bas - b.bas);
+})();
+
+let S, sessiz = false, calis = false, hiz = 1, zam = null, asama = 0, secili = SID("d100mz"), esikSkor = 3;
+const yeniDurum = () => ({
+  dk: 0, tarama: 0, hist: SEG.map(() => []), top: SEG.map(() => ({ t: 0, n: 0 })), std: null, v: SEG.map(() => 1),
+  c: SEG.map(() => ({ s: "Y", since: 0, prev: "Y", bildi: false, sure: {} })), anom: SEG.map(() => ({ say: 0, aktif: null })),
+  anomaliler: [], olaySira: 0, aktifOlay: [], biten: { accident: [], laneClosed: [], roadWorks: [], roadClosed: [] },
+  akis: [], push: 0, senaryoOk: null, faOk: null, durAt: null,
+});
+const L = (m, tur = "bilgi", dk = S.dk) => { if (!sessiz) { const t = tarih(dk); tp.gunluk(m, tur, `${t.kisa} ${t.saat}`); } };
+const B = (m, tur, sure) => { if (!sessiz) tp.bildir(m, tur, sure); };
+const akis = (dk, tur, etiket, metin, i) => { S.akis.unshift({ dk, tur, etiket, metin }); S.akis.length = Math.min(S.akis.length, 40); if (asama >= 1) S.push += 14 + (i * 7) % 31; };
+
+function hizHesap(i, dk) {
+  const d = Math.floor(dk / 1440), m = dk % 1440, h = m / 60, s = SEG[i], tur = gunTuru(d);
+  const f = tur === "hi" ? 1 : tur === "hs" ? .45 : .3;
+  const tep = .9 * G(h, 8.3, 1.1) + G(h, 18.2, 1.5) + (s.ogle && tur === "hi" ? G(h, 14, .9) : 0);
+  let v = 1 - s.yog * (.9 + .2 * rnd(i, d, 1)) * f * Math.min(1, tep) + (rnd(i, d, Math.floor(m / 10)) - .5) * .06;
+  for (const o of S.aktifOlay) if (o.seg === i) v *= TIP[o.tip].etki;
+  if (d === 27 && s.id === "temmh" && m >= 836 && m < 940) v *= .35;
+  if (d === 27 && s.id === "d100mz" && m >= 840 && m < 930) v *= .38;
+  return Math.max(.08, Math.min(1, v));
+}
+function istat(v, kat) {
+  if (!v.length) return null;
+  const s = [...v].sort((a, b) => a - b), med = medyan(s), mad = medyan(v.map((x) => Math.abs(x - med)).sort((a, b) => a - b));
+  return { med, mad, n: v.length, tekrar: v.filter((x) => sinif(kat, x) === "K").length };
+}
+function standartOlustur(gun) {
+  const ad = { 14: "S₀", 21: "S₁", 28: "S₂" }[gun];
+  const tab = SEG.map((s, i) => { const o = {}; for (const tur of ["hi", "hs", "oz"]) { o[tur] = []; for (let h = 0; h < 24; h++) { const v = []; for (let d = 0; d < gun; d++) if (gunTuru(d) === tur && S.hist[i][d]) v.push(S.hist[i][d][h]); o[tur][h] = istat(v, s.kat); } } return o; });
+  S.std = { ad, gun, tab };
+  if (gun === 14) { L("S₀ oluştu (14 günlük bellek). Öğrenme bitti, anomali motoru açıldı.", "ok"); B("3 Kasım 24:00 · S₀ oluştu, anomali tespiti açık", "ok"); }
+  else L(`${ad} oluştu: H${gun / 7} verisi standarda eklendi (${gun} günlük kümülatif bellek, sıfırlanmadı).`, "ok");
+}
+function anomaliBasla(i, st, v, skor) {
+  const s = SEG[i], o = S.aktifOlay.find((x) => x.seg === i || (s.komsu || []).includes(SEG[x.seg].id));
+  const a = { dk: S.dk, i, med: st.med, simdi: v, skor, olay: o ? TIP[o.tip].ad : null, sonuc: o ? "açıklanmış" : "açıklanmamış" };
+  S.anom[i].aktif = a; S.anomaliler.push(a);
+  akis(S.dk, o ? "uyari" : "hata", "anomali", `${s.kisa}: standart ${st.med.toFixed(2)} → ${v.toFixed(2)}`, i);
+  L(`Anomali: ${s.ad} · skor ${skor.toFixed(1)} · ${o ? TIP[o.tip].ad.toLowerCase() + " ile eşleşti" : "olay eşleşmesi yok (açıklanmamış)"}`, o ? "uyari" : "hata");
+  if (!o) B(`Açıklanmamış anomali: ${s.ad}`, "hata");
+}
+function senaryoKontrol() {
+  const a1 = S.anom[SID("temmh")].aktif, a2 = S.anom[SID("t15")].aktif, b = SID("barb"), st = S.std && S.std.tab[b].hi[14];
+  if (st) S.anomaliler.push({ dk: S.dk, i: b, med: st.med, simdi: S.v[b], skor: (st.med - S.v[b]) / Math.max(1.4826 * st.mad, .06), olay: null, sonuc: "anomali değil" });
+  const ok = !!(a1 && a1.sonuc === "açıklanmamış" && a2 && a2.sonuc === "açıklanmış" && S.c[b].s === "K" && !S.anom[b].aktif);
+  S.senaryoOk = ok;
+  L("17 Kas senaryo anı: TEM Mahmutbey–Hasdal açıklanmamış anomali · 15 Temmuz kaza eşleşmeli anomali · Barbaros kırmızı ama standardı da kırmızı → anomali değil", ok ? "ok" : "hata");
+  B(ok ? "Başarı ölçütü (varsayım) geçti: 17 Kasım'daki 3 durum doğru sınıflandı" : "Başarı ölçütü kaldı: 17 Kasım sınıflaması beklenenden farklı", ok ? "ok" : "hata", 6000);
+  basariIsaret();
+}
+function basariIsaret() { document.querySelector('.tp-asama[data-asama="0"]').classList.toggle("gecti", !!(S.senaryoOk && S.faOk)); }
+
+function altAdim() {
+  const dk = S.dk, d = Math.floor(dk / 1440), m = dk % 1440, h = Math.floor(m / 60), tur = gunTuru(d);
+  if (dk === 0) L("Öğrenme dönemi başladı (H1–H2, 14 gün): renkler ve bildirimler çalışır, anomali kapalı.");
+  while (S.olaySira < OLAY.length && OLAY[S.olaySira].bas <= dk) {
+    const o = { ...OLAY[S.olaySira++] }, b = S.biten[o.tip];
+    o.n = b.length; o.tahmin = o.endTime ? o.sure : (b.length ? medyan([...b].sort((x, y) => x - y)) : 45);
+    S.aktifOlay.push(o);
+    akis(dk, "uyari", "olay", `${TIP[o.tip].ad} · ${SEG[o.seg].kisa}`, o.seg);
+    L(`${TIP[o.tip].ad} (${o.tip}) · ${SEG[o.seg].ad} · bbox ${SEG[o.seg].b} · ${o.endTime ? "endTime var (TomTom)" : `endTime yok → tahmin ${o.tahmin} dk (${o.n} olay)`}`, "uyari");
+    if (asama >= 1 && PAY[SEG[o.seg].id]) L(`Etki aktarımı: ${etkiSatirlari(o.seg).map((x) => `${x.ad} %${Math.round(x.pay * 100)}`).join(", ")} (Routing API avoidAreas, 3 alternatif)`, "bilgi");
+  }
+  S.aktifOlay = S.aktifOlay.filter((o) => {
+    if (dk < o.bas + o.sure) return true;
+    S.biten[o.tip].push(o.sure);
+    L(`Olay kapandı: ${TIP[o.tip].ad} · ${SEG[o.seg].kisa} · gerçekleşen ${o.sure} dk${o.endTime ? "" : ` (tahmin ${o.tahmin} dk)`} → medyan tablosuna eklendi`, "ok");
+    return false;
+  });
+  S.tarama++;
+  SEG.forEach((s, i) => {
+    const v = hizHesap(i, dk), c = S.c[i], yeni = sinif(s.kat, v);
+    S.v[i] = v; S.top[i].t += v; S.top[i].n++;
+    if (yeni !== c.s) {
+      const sure = dk - c.since;
+      if (c.s === "S") { c.sure.sari = sure; if (c.prev === "Y" && yeni === "K") c.sure.kizarma = sure; }
+      if (c.s === "K") c.sure.kirmizi = sure;
+      if (yeni === "Y" && (c.s === "K" || (c.s === "S" && c.prev === "K"))) c.sure.toparlanma = c.s === "K" ? sure : (c.sure.sari || 0) + 0;
+      c.prev = c.s; c.s = yeni; c.since = dk; c.bildi = false;
+    } else if (yeni === "K" && !c.bildi && dk - c.since >= 2 && s.kat !== "secondary") {
+      c.bildi = true; akis(dk, "hata", "kırmızı", `${s.kisa} kırmızı ≥ 3 dk`, i);
+    }
+    const st = S.std && S.std.tab[i][tur][h], a = S.anom[i];
+    if (st && st.n >= 2) {
+      const skor = (st.med - v) / Math.max(1.4826 * st.mad, .06);
+      if (!a.aktif) { if (skor >= esikSkor && st.med - v >= .25) { if (++a.say >= 5) anomaliBasla(i, st, v, skor); } else a.say = 0; }
+      else { a.aktif.skor = Math.max(a.aktif.skor, skor); a.aktif.simdi = Math.min(a.aktif.simdi, v); if (skor < 1.5) { a.aktif = null; a.say = 0; } }
+    }
+  });
+  if (dk === SEN_DK) senaryoKontrol();
+  S.dk += 2;
+  if (S.dk % 60 === 0) SEG.forEach((s, i) => { (S.hist[i][d] ||= Array(24))[h] = S.top[i].t / S.top[i].n; S.top[i] = { t: 0, n: 0 }; });
+  if (S.dk % 1440 === 0 && [14, 21, 28].includes(S.dk / 1440)) standartOlustur(S.dk / 1440);
+  if (S.dk === BITIS) {
+    S.faOk = FA[4] <= 15;
+    L(`H5 sonu: S₂ ile yanlış alarm %${FA[4]} (hedef ≤ %15) → ${S.faOk ? "geçti" : "kaldı"}`, S.faOk ? "ok" : "hata");
+    B(`Başarı ölçütü (varsayım): yanlış alarm %${FA[4]} ≤ %15 → geçti`, "ok", 6000);
+    basariIsaret();
+  }
+}
+
+/* ---------- Harita ---------- */
+const YOL = [];
+function haritaKur() {
+  const svg = $("haritaSvg");
+  let blok = "";
+  for (let x = 14; x < 990; x += 44) for (let y = 56; y < 610; y += 34) if (rnd(x, y, 9) > .3) blok += `<rect class="ist-blok" x="${x}" y="${y}" width="${28 + rnd(x, y, 2) * 8}" height="${18 + rnd(x, y, 3) * 6}" rx="3"/>`;
+  const tali = ["M100 218 L120 470", "M250 218 L300 440", "M720 190 L740 380", "M880 240 L870 445", "M450 335 L430 470", "M200 102 L250 218", "M780 82 L790 210", "M160 460 L180 520", "M330 210 C360 300 300 380 300 440"].map((p) => `<path class="ist-tali" d="${p}"/>`).join("");
+  const kat = { motorway: 11, trunk: 10, primary: 7, secondary: 6 };
+  let yollar = "";
+  SEG.forEach((s, i) => { yollar += `<path class="ist-kasa" d="${s.p}" stroke-width="${kat[s.kat] + 4}"/><path class="ist-secim" id="sc${i}" d="${s.p}" stroke-width="${kat[s.kat] + 10}"/><path class="ist-anom" id="an${i}" d="${s.p}"/><path class="ist-seg" id="sg${i}" d="${s.p}" stroke-width="${kat[s.kat]}"/>`; });
+  const etiket = [[40, 34, "Karadeniz", "su-ad"], [80, 600, "Marmara Denizi", "su-ad"], [470, 432, "Haliç", "su-ad"], [270, 152, "Belgrad Ormanı"], [250, 252, "Mahmutbey"], [395, 172, "Hasdal"], [442, 372, "Mecidiyeköy"], [500, 300, "Zincirlikuyu"], [470, 396, "Beşiktaş"], [700, 440, "Kadıköy"], [800, 205, "Ümraniye"], [180, 492, "Bakırköy"], [690, 160, "FSM"], [690, 325, "15 Temmuz"]]
+    .map(([x, y, t, c]) => `<text x="${x}" y="${y}" class="${c || ""}">${t}</text>`).join("");
+  svg.innerHTML = `<rect width="1000" height="625" fill="var(--tp-zemin)"/>${blok}
+    <ellipse class="ist-yesil" cx="330" cy="148" rx="90" ry="30"/><ellipse class="ist-yesil" cx="860" cy="330" rx="62" ry="42"/><ellipse class="ist-yesil" cx="470" cy="255" rx="32" ry="18"/>
+    <path class="ist-su" d="M0 0 H1000 V48 C850 62 720 40 652 44 L588 44 C450 58 250 40 0 52 Z"/>
+    <path class="ist-su" d="M588 40 C600 120 625 160 605 220 C585 280 610 300 575 360 C560 390 570 420 560 452 L622 452 C630 410 625 390 645 360 C668 300 642 280 658 220 C676 160 652 120 652 40 Z"/>
+    <path class="ist-su" d="M0 545 C150 535 300 520 450 490 C520 470 560 455 575 448 L620 448 C650 480 720 520 820 545 C900 560 960 560 1000 560 V625 H0 Z"/>
+    <path class="ist-su" d="M575 425 C540 420 500 432 470 417 C450 407 430 405 418 396 L424 386 C450 394 470 398 492 404 C522 412 550 408 578 410 Z"/>
+    ${tali}${yollar}<g id="etkiG" class="ist-etki"></g><g id="probG"></g><g id="olayG"></g>
+    <text x="628" y="300" class="su-ad" transform="rotate(-80 628 300)">İstanbul Boğazı</text>${etiket}
+    ${SEG.map((s, i) => `<path class="ist-vur" data-i="${i}" d="${s.p}"><title>${s.ad}</title></path>`).join("")}`;
+  SEG.forEach((s, i) => { const el = $("sg" + i), len = el.getTotalLength(); YOL[i] = { el, len, an: $("an" + i), sc: $("sc" + i), orta: el.getPointAtLength(len / 2) }; });
+  $("probG").innerHTML = SEG.map((s, i) => `<circle class="ist-prob" r="5" data-i="${i}"/><circle class="ist-prob" r="5" data-i="${i}"/>`).join("");
+  [...$("probG").children].forEach((el, k) => PROB.push({ el, i: +el.dataset.i, u: (k % 2) * .5 + rnd(k, 1, 1) * .3 }));
+  svg.addEventListener("click", (e) => { const p = e.target.closest(".ist-vur"); if (p) segSec(+p.dataset.i); });
+}
+const PROB = [];
+let onceki = 0;
+function anim(t) {
+  const dt = Math.min(64, t - onceki); onceki = t;
+  for (const p of PROB) {
+    const y = YOL[p.i]; if (!y) continue;
+    if (calis) p.u = (p.u + dt * .11 * hiz * S.v[p.i] / y.len) % 1;
+    const pt = y.el.getPointAtLength(p.u * y.len); p.el.setAttribute("cx", pt.x.toFixed(1)); p.el.setAttribute("cy", pt.y.toFixed(1));
+  }
+  requestAnimationFrame(anim);
+}
+const kalanMetni = (o) => { const k = o.bas + o.tahmin - S.dk; return o.endTime ? `${k} dk · TomTom` : (k > 0 ? `≈${k} dk · tahmin (${o.n} olay)` : `aşıldı · tahmin (${o.n})`); };
+function etkiSatirlari(segI) {
+  const kapali = SEG[segI].id, alt = BOGAZ.filter((b) => b.id !== kapali);
+  return alt.map((b, k) => { const i = b.id ? SID(b.id) : -1, v0 = i >= 0 ? S.v[i] : .72, pay = PAY[kapali][k], v1 = Math.max(.08, v0 * (1 - pay * .45)); return { ...b, i, pay, v0, v1, ds: (b.km / (90 * v1) - b.km / (90 * v0)) * 60, kat: i >= 0 ? SEG[i].kat : "trunk" }; });
+}
+function haritaCiz() {
+  SEG.forEach((s, i) => { YOL[i].el.dataset.s = S.c[i].s; YOL[i].an.classList.toggle("on", !!S.anom[i].aktif); YOL[i].sc.classList.toggle("on", i === secili); });
+  $("olayG").innerHTML = S.aktifOlay.map((o) => {
+    const p = YOL[o.seg].orta, m = kalanMetni(o), w = m.length * 9.6 + 16, x = Math.min(p.x + 20, 990 - w);
+    return `<g class="ist-olay ${o.tip === "accident" ? "" : "is"}" transform="translate(${p.x.toFixed(0)} ${p.y.toFixed(0)})"><circle r="17"/><use href="#tp-${TIP[o.tip].ik}" x="-11" y="-12" width="22" height="22"/></g>
+      <g class="ist-rozet"><rect x="${x.toFixed(0)}" y="${(p.y - 50).toFixed(0)}" width="${w.toFixed(0)}" height="28" rx="14"/><text x="${(x + 8).toFixed(0)}" y="${(p.y - 30).toFixed(0)}">${tp.esc(m)}</text></g>`;
+  }).join("");
+  const kopru = asama >= 1 && S.aktifOlay.find((o) => PAY[SEG[o.seg].id]);
+  $("etkiG").innerHTML = kopru ? etkiSatirlari(kopru.seg).filter((x) => x.i >= 0).map((x) => {
+    const a = YOL[kopru.seg].orta, b = YOL[x.i].orta, cx = (a.x + b.x) / 2 + 60, cy = (a.y + b.y) / 2;
+    return `<path d="M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y + 14}"/><text x="${cx - 10}" y="${cy}">%${Math.round(x.pay * 100)}</text>`;
+  }).join("") : "";
+  const d = Math.min(GUN - 1, Math.floor(S.dk / 1440));
+  $("hDurum").className = `tp-rozet ${S.std ? "ok" : "uyari"}`;
+  $("hDurum").textContent = S.std ? `Standart ${S.std.ad} etkin · anomali açık` : `Öğrenme ${Math.min(14, d)}/14 gün · anomali kapalı`;
+  $("haritaKaynak").textContent = asama === 0 ? "Vector Flow Tiles" : "Intermediate Traffic · Flow Detailed";
+}
+
+/* ---------- KPI, özellikler, özet ---------- */
+const haftaIlerleme = (w) => Math.max(0, Math.min(1, (S.dk - w * 7 * 1440) / ((w === 4 ? 4 : 7) * 1440)));
+const kpi = (et, de, alt, cls = "") => `<div class="tp-kpi ${cls}"><div class="etiket">${et}</div><div class="deger">${de}</div><div class="alt">${alt}</div></div>`;
+function kpiCiz() {
+  const kir = S.c.filter((c) => c.s === "K").length, w = Math.min(4, Math.floor(S.dk / 10080)), d = Math.min(GUN - 1, Math.floor(S.dk / 1440));
+  const kronikSay = kronik().filter((k) => k.durum === "kronik").length;
+  const son = [
+    kpi("Tile taraması", S.tarama.toLocaleString("tr-TR"), `<span class="tp-rozet urun">Vector Flow Tiles</span> 2 dk aralık`),
+    kpi("Mobil push (sahte)", S.push.toLocaleString("tr-TR"), "kayıtlı güzergâh + ev/iş tamponu"),
+    kpi("Route Monitoring koridoru", kronikSay, `<span class="tp-rozet urun">Route Monitoring</span> otomatik eklendi`),
+  ][asama];
+  $("tpKpiler").innerHTML =
+    kpi("Kırmızı segment", `${kir}/${SEG.length}`, `örnek ağ · ${asama === 0 ? "tile" : "feed"} sınıflaması`, kir >= 4 ? "hata" : "") +
+    kpi("Kümülatif standart", S.std ? S.std.ad : "Öğrenme", S.std ? `${S.std.gun} günlük bellek` : `${Math.min(14, d)}/14 gün · anomali kapalı`, S.std ? "ok" : "") +
+    kpi("Anomali bu hafta (ağ)", w < 2 ? "—" : Math.round(ANOM[w] * haftaIlerleme(w)), w < 2 ? "öğrenme haftası" : `H${w + 1} · yanlış alarm %${FA[w]} (örnek)`) +
+    kpi("Aktif olay", S.aktifOlay.length, `<span class="tp-rozet urun">Incident Details</span> 2 bbox`) + son;
+}
+const OZ = [
+  ["Ağ taraması (flow tile, 2 dk)", "Vector Flow Tiles", 0, 0, "yalnız görsel"], ["Olay akışı (2 bbox)", "Incident Details", 0], ["Kalıcı segment kimliği + feed", "Intermediate Traffic", 1],
+  ["Panel haritası", "Maps SDK JS", 0], ["K/S/Y sınıflama + geçiş süreleri", null, 0], ["Kümülatif standart S₀ → S₂", null, 0], ["Anomali motoru (S₀ sonrası)", null, 0],
+  ["Kapanma süresi tahmini", null, 0], ["Ekip içi bildirim", null, 0, 0, "push'a geçti"], ["Mobil push (FCM/APNs)", null, 1], ["Türkiye takvimi (vekil profil)", null, 1],
+  ["Etki aktarımı", "Routing API", 1], ["Şerit sayısı (kapasite)", "Snap to Roads", 1, 9, "", "preview"], ["Haftalık PDF rapor", null, 1],
+  ["Kronik koridor izleme", "Route Monitoring", 2], ["departAt kişisel önizleme", "Routing API", 2], ["İlçe KPI / doğal dil (ops.)", "Area Analytics · MCP", 2],
+];
+function ozellikCiz() {
+  $("ozListe").innerHTML = OZ.map(([ad, urun, bas, son = 9, sonra, beta]) => {
+    const aktif = asama >= bas && asama <= son;
+    const durum = asama < bas ? `<span class="tp-rozet pasif">${ASAMA[bas]}'de</span>` : asama > son ? `<span class="tp-rozet pasif">${sonra}</span>` : beta ? `<span class="tp-rozet beta">${beta}</span>` : `<span class="tp-rozet ok">çalışıyor</span>`;
+    const ek = ad === "Etki aktarımı" && aktif ? (asama === 2 ? " · tüm ana ağ" : " · Boğaz + 7 koridor") : "";
+    return `<li class="${aktif ? "" : "pasif"}"><span class="ist-ozl">${ad}${ek}<span>${urun ? `<span class="tp-rozet urun">${urun}</span>` : `<span class="tp-rozet dis">TomTom dışı</span>`}</span></span>${durum}</li>`;
+  }).join("");
+}
+const YOLH = [
+  { hedef: "Tile taramasıyla ağ geneli K/S/Y sınıflaması, geçiş süresi ölçümü ve kümülatif standart akışını (S₀ → S₂) sahte 1 aylık veriyle uçtan uca kanıtlamak.", adim: ["Vector flow tile'ları zoom 12–13'te her 2 dk tara (road_category, relative_speed)", "Incident Details'ı iki bbox'la çek (27.95,40.80,28.95,41.60 · 28.95,40.80,29.95,41.40)", "Yol derecesine göre K/S/Y ve geçiş süresi ölçer", "Maps SDK JS ile panel", "14 gün öğrenme; S₀ oluşunca anomali açılır", "Bildirimler yalnız ekip içine", "21 Ekim – 21 Kasım sahte veriyle S₀ → S₂"], basari: "Planda sayısal ölçüt yok. Prototip varsayımı: (1) S₂ ile yanlış alarm ≤ %15, (2) 17 Kasım senaryosundaki üç durum doğru sınıflanır (açıklanmamış / kaza eşleşmeli / anomali değil)." },
+  { hedef: "Intermediate Traffic feed'ine geçip kalıcı segment kimliği, tam anomali, kapanma tahmini, takvim, mobil push ve etki aktarımının ilk sürümünü devreye almak.", adim: ["Flow Detailed + Incidents feed'i (sözleşme + istemci sertifikası)", "OpenLR / ID tabanlı kalıcı zaman serisi", "PoC belleğini yeni kimliklere taşı (standart sıfırlanmaz)", "Haftalık standart işi, anomali motoru, kapanma tahmini", "Türkiye takvimi (vekil profiller)", "Mobil push (güzergâh + ev/iş tamponu)", "Etki aktarımı: Boğaz geçişleri ve 7 kronik koridor", "Haftalık PDF raporu ve üç grafik tipi"], basari: "Planda sayısal ölçüt yok. Varsayım: bellek kesintisiz taşınır; etki aktarımı isabeti ≈ %70 (plan beklentisi)." },
+  { hedef: "Etki aktarımını ve pattern / Route Monitoring entegrasyonunu tüm ana ağa yaymak, kalibrasyon yapmak ve başka şehirlere genişlemek.", adim: ["Etki aktarımı tüm motorway/trunk/primary ağında, kümülatif kalibrasyon", "Pattern motoru + otomatik Route Monitoring", "departAt ile kişisel önizleme", "Eşik kalibrasyonu (bildirim yorgunluğu A/B)", "Gerekirse Area Analytics ve Traffic Analytics MCP", "Ankara ve İzmir (kapsam yeniden doğrulanır)"], basari: "Planda sayısal ölçüt yok. Varsayım: A/B ile bildirim yorgunluğu düşer; yeni şehirlerde kapsam doğrulanır." },
+];
+function ozetCiz() {
+  const y = YOLH[asama];
+  $("tpOzetBaslik").textContent = `${ASAMA[asama]} · hedef ve başarı ölçütü`;
+  $("ozHedef").textContent = y.hedef; $("ozBasari").textContent = y.basari;
+  $("ozAdim").innerHTML = y.adim.map((a) => `<li>${tp.esc(a)}</li>`).join("");
+}
+
+/* ---------- Ekranlar ---------- */
+const dkY = (v) => v == null ? "—" : `≈ ${v} dk`;
+const sRozet = (s) => `<span class="tp-rozet ${SINIF[s][0]}">${SINIF[s][1]}</span>`;
+function ekran0() {
+  const i = secili, s = SEG[i], c = S.c[i], h = Math.floor((S.dk % 1440) / 60), tur = gunTuru(Math.min(GUN - 1, Math.floor(S.dk / 1440)));
+  const st = S.std && S.std.tab[i][tur][h];
+  $("e0Detay").innerHTML = `<div class="ist-detay">
+    <div><small>road_category</small>${s.kat}</div><div><small>relative_speed</small>${S.v[i].toFixed(2)} ${sRozet(c.s)}</div>
+    <div><small>Kızarma</small>${dkY(c.sure.kizarma)}</div><div><small>Sarı bekleme</small>${dkY(c.sure.sari)}</div>
+    <div><small>Toparlanma</small>${dkY(c.sure.toparlanma)}</div><div><small>Kırmızı kalış</small>${dkY(c.sure.kirmizi)}</div>
+    <div><small>Segment kimliği</small>${asama === 0 ? `geometri hash'i #${(i * 2654435761 >>> 0).toString(16).slice(0, 6)}` : "OpenLR"}</div>
+    <div><small>Standart (${TURAD[tur].split(" (")[0].toLowerCase()} ${pad(h)}:00)</small>${st ? `${st.med.toFixed(2)} · ${S.std.ad}` : "öğrenme"}</div></div>`;
+  const kopru = S.aktifOlay.find((o) => PAY[SEG[o.seg].id]);
+  $("e0Etki").innerHTML = asama === 0
+    ? `<div class="tp-kutu"><span class="tp-rozet pasif">MVP'de</span><span>Etki aktarımı: kapanmada fazla trafik paralel alternatiflere yüzdesel dağıtılır.</span></div>`
+    : !kopru ? `<div class="tp-kutu ok">${tp.ik("tamam")}<span>Boğaz geçişlerinde aktif kapanma yok · <span class="tp-rozet urun">Routing API</span></span></div>`
+    : `<div class="ist-alt">Etki aktarımı · ${SEG[kopru.seg].kisa} <span class="tp-rozet urun">Routing API avoidAreas</span><span class="tp-rozet beta">model, ölçüm değil</span></div>
+      <div class="tp-tablo"><table><thead><tr><th>Alternatif</th><th>Pay</th><th>Hız</th><th>Renk</th><th>Δ süre</th></tr></thead><tbody>${etkiSatirlari(kopru.seg).map((x) => `<tr><td>${x.ad}</td><td>%${Math.round(x.pay * 100)}</td><td>${x.v0.toFixed(2)} → ${x.v1.toFixed(2)}</td><td>${sRozet(sinif(x.kat, x.v1))}</td><td>+${x.ds.toFixed(1)} dk</td></tr>`).join("")}</tbody></table></div>`;
+  $("e0Olay").innerHTML = S.aktifOlay.length ? S.aktifOlay.map((o) => `<li>${tp.ik(TIP[o.tip].ik)}<span>${TIP[o.tip].ad} · ${SEG[o.seg].kisa}<br><small>bbox ${SEG[o.seg].b}</small></span><span class="tp-rozet ${o.endTime ? "urun" : "uyari"}">${kalanMetni(o)}</span></li>`).join("") : `<li class="pasif"><span>Aktif olay yok</span></li>`;
+  $("e0Medyan").innerHTML = Object.keys(TIP).map((k) => { const b = [...S.biten[k]].sort((x, y) => x - y); return `<tr><td>${TIP[k].ad} <small>(${k})</small></td><td>${b.length}</td><td>${b.length ? medyan(b) + " dk" : "—"}</td></tr>`; }).join("");
+  $("e0Kitle").textContent = asama === 0 ? "yalnızca ekip içi" : "mobil push · FCM/APNs";
+  $("e0Akis").innerHTML = S.akis.slice(0, 25).map((a) => { const t = tarih(a.dk); return `<li><span>${t.kisa} ${t.saat} · ${tp.esc(a.metin)}</span><span class="tp-rozet ${a.tur}">${a.etiket}</span></li>`; }).join("") || `<li class="pasif"><span>Henüz bildirim yok</span></li>`;
+}
+function ekran1() {
+  const w = Math.min(4, Math.floor(S.dk / 10080));
+  const H = [["H1", "21–27 Eki", "öğrenme"], ["H2", "28 Eki–3 Kas", "öğrenme → S₀"], ["H3", "4–10 Kas", "S₀'a göre → S₁"], ["H4", "11–17 Kas", "S₁'e göre → S₂"], ["H5", "18–21 Kas", "S₂'ye göre"]];
+  $("e1Hafta").innerHTML = H.map(([a, t, d], k) => `<div class="${k === w ? "simdi" : ""}"><b>${a}</b><span>${t}</span><span class="tp-rozet ${k < 2 ? "uyari" : "ok"}">${d}</span></div>`).join("");
+  const x0 = 40, gw = 56, y0 = 128, yh = 110, fa = [];
+  let s = `<svg class="ist-grafik" viewBox="0 0 350 180" role="img" aria-label="Haftalık anomali sayısı ve yanlış alarm oranı">`;
+  for (const g of [0, 35, 70]) { const y = y0 - g / 70 * yh; s += `<line class="ist-kilavuz" x1="${x0}" x2="${x0 + 5 * gw}" y1="${y}" y2="${y}"/><text x="${x0 - 6}" y="${y + 4}" text-anchor="end">${g}</text><text x="${x0 + 5 * gw + 4}" y="${y + 4}">%${g * 30 / 70 | 0}</text>`; }
+  for (let k = 0; k < 5; k++) {
+    const cx = x0 + k * gw + gw / 2, il = haftaIlerleme(k);
+    if (k < 2) s += `<rect class="ist-ogrenme" x="${cx - 25}" y="${y0 - yh}" width="50" height="${yh}" rx="4"/><text x="${cx}" y="${y0 - 50}" text-anchor="middle">öğrenme</text>`;
+    else if (il > 0) { const v = Math.round(ANOM[k] * il), h = v / 70 * yh; s += `<rect x="${cx - 13}" y="${y0 - h}" width="26" height="${h}" rx="3" style="fill:var(--tp-s1)"/><text x="${cx - 14}" y="${y0 - h - 5}">${v}</text>`; if (il >= 1) fa.push([cx, y0 - FA[k] / 30 * yh, FA[k]]); }
+    s += `<text x="${cx}" y="${y0 + 17}" text-anchor="middle">H${k + 1}</text>`;
+  }
+  if (fa.length) s += `<polyline class="ist-fa" points="${fa.map((p) => p.slice(0, 2).join(",")).join(" ")}"/>` + fa.map((p) => `<circle class="ist-fa-n" cx="${p[0]}" cy="${p[1]}" r="4"/><text x="${p[0] + 6}" y="${p[1] - 6}">%${p[2]}</text>`).join("");
+  s += `<rect x="${x0}" y="164" width="12" height="10" style="fill:var(--tp-s1)"/><text x="${x0 + 16}" y="173">anomali (örnek)</text><line class="ist-fa" x1="${x0 + 140}" x2="${x0 + 160}" y1="169" y2="169"/><text x="${x0 + 164}" y="173">yanlış alarm</text></svg>`;
+  $("e1Grafik").innerHTML = s;
+  const i = secili;
+  $("e1KovaBaslik").innerHTML = `Örnek kovalar · ${SEG[i].kisa} ${S.std ? `<span class="tp-rozet ok">${S.std.ad} · ${S.std.gun} gün</span>` : ""}`;
+  if (!S.std) { $("e1Kova").innerHTML = `<div class="tp-bos">${tp.ik("saat")}<span>Öğrenme dönemi: kovalar 3 Kasım 24:00'te S₀ ile oluşur.</span></div>`; return; }
+  const K = [["hi", 8], ["hi", 14], ["hi", 18], ["hs", 14], ["oz", 14]];
+  $("e1Kova").innerHTML = `<div class="tp-tablo"><table><thead><tr><th>Kova</th><th>Medyan</th><th>MAD</th><th>Tekrar</th><th>n</th><th>Güven</th></tr></thead><tbody>${K.map(([t, h]) => {
+    const st = S.std.tab[i][t][h]; if (!st) return "";
+    const g = st.n < 4 ? ["uyari", "düşük"] : st.n < 12 ? ["", "orta"] : ["ok", "yüksek"];
+    return `<tr class="${t === "oz" ? "vurgu" : ""}"><td>${TURAD[t].replace(" (28–29 Eki)", " 28–29 Eki")} ${pad(h)}:00</td><td>${st.med.toFixed(2)}</td><td>${st.mad.toFixed(3)}</td><td>${st.tekrar}</td><td>${st.n}</td><td><span class="tp-rozet ${g[0]}">${g[1]}</span></td></tr>`;
+  }).join("")}</tbody></table></div>`;
+}
+function kronik() {
+  const d = Math.floor(S.dk / 1440), sonuc = [];
+  SEG.forEach((s, i) => {
+    if (s.kat === "secondary") return;
+    let hi = 0, kir = 0;
+    for (let g = 0; g < Math.min(d, GUN); g++) { if (gunTuru(g) !== "hi" || !S.hist[i][g]) continue; hi++; if ([7, 8, 9, 17, 18, 19].some((h) => S.hist[i][g][h] != null && sinif(s.kat, S.hist[i][g][h]) === "K")) kir++; }
+    const oran = hi ? kir / hi : 0;
+    if (oran >= .35) sonuc.push({ i, hi, kir, durum: oran >= .6 && hi >= 8 ? "kronik" : "aday" });
+  });
+  return sonuc.sort((a, b) => b.kir - a.kir);
+}
+function ekran2() {
+  const i = secili, s = SEG[i], d = Math.min(GUN - 1, Math.floor(S.dk / 1440)), tur = gunTuru(d), t = tarih(d * 1440), e = ESIK[s.kat];
+  $("e2Baslik").innerHTML = `${s.kisa} · ${t.gun} ${t.gad} <span class="tp-rozet pasif">${TURAD[tur]}</span>`;
+  const X = (h) => 34 + h * 12.5, Y = (v) => 12 + (1 - v) * 120;
+  let g = `<svg class="ist-grafik" viewBox="0 0 350 186" role="img" aria-label="Standart medyan ve bugünkü relative_speed eğrisi"><rect class="ist-kband" x="${X(0)}" y="${Y(e[0])}" width="300" height="${Y(0) - Y(e[0])}"/>`;
+  for (const v of [0, .5, 1]) g += `<line class="ist-kilavuz" x1="${X(0)}" x2="${X(24)}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${X(0) - 4}" y="${Y(v) + 4}" text-anchor="end">${String(v).replace(".", ",")}</text>`;
+  for (const h of [0, 6, 12, 18, 24]) g += `<text x="${X(h)}" y="${Y(0) + 17}" text-anchor="middle">${pad(h)}:00</text>`;
+  if (S.std) { const p = []; for (let h = 0; h < 24; h++) { const st = S.std.tab[i][tur][h]; if (st) p.push(`${X(h + .5)},${Y(st.med)}`); } g += `<polyline class="ist-std" points="${p.join(" ")}"/>`; }
+  const bp = [], gun = S.hist[i][d] || [];
+  for (let h = 0; h < 24; h++) if (gun[h] != null) bp.push(`${X(h + .5)},${Y(gun[h])}`);
+  if (Math.floor(S.dk / 1440) === d && S.top[i].n) bp.push(`${X((S.dk % 1440) / 60)},${Y(S.top[i].t / S.top[i].n)}`);
+  g += `<polyline class="ist-bugun" points="${bp.join(" ")}"/>`;
+  if (Math.floor(S.dk / 1440) === d) g += `<line class="ist-simdi" x1="${X((S.dk % 1440) / 60)}" x2="${X((S.dk % 1440) / 60)}" y1="${Y(1)}" y2="${Y(0)}"/>`;
+  g += `<line class="ist-bugun" x1="40" x2="60" y1="176" y2="176"/><text x="64" y="180">bugün</text><line class="ist-std" x1="120" x2="140" y1="176" y2="176"/><text x="144" y="180">${S.std ? S.std.ad + " medyan" : "standart yok"}</text><rect class="ist-kband" x="236" y="170" width="14" height="10"/><text x="254" y="180">kırmızı</text></svg>`;
+  $("e2Egri").innerHTML = g;
+  const ROZ = { "açıklanmamış": "hata", "açıklanmış": "uyari", "anomali değil": "ok" };
+  $("e2Tablo").innerHTML = S.anomaliler.slice(-40).reverse().map((a) => { const tt = tarih(a.dk); return `<tr class="${a.dk >= 27 * 1440 + 830 && a.dk <= SEN_DK ? "vurgu" : ""}"><td>${tt.kisa} ${tt.saat}</td><td>${SEG[a.i].kisa}</td><td>${a.med.toFixed(2)}</td><td>${a.simdi.toFixed(2)}</td><td>${a.skor.toFixed(1)}</td><td>${a.olay || "—"}</td><td><span class="tp-rozet ${ROZ[a.sonuc]}">${a.sonuc}</span></td></tr>`; }).join("")
+    || `<tr><td colspan="7">${S.std ? "Henüz anomali yok" : "Öğrenme dönemi: anomali kapalı (S₀ bekleniyor)"}</td></tr>`;
+  $("e2Kronik").innerHTML = kronik().map((k) => `<tr><td>${SEG[k.i].kisa}</td><td>${k.kir}/${k.hi}</td><td><span class="tp-rozet ${k.durum === "kronik" ? "hata" : "uyari"}">${k.durum}</span></td><td>${asama === 2 && k.durum === "kronik" ? `<span class="tp-rozet ok">eklendi · travelTime</span>` : `<span class="tp-rozet pasif">Üretim'de</span>`}</td></tr>`).join("")
+    || `<tr><td colspan="4">Yeterli hafta içi gün yok</td></tr>`;
+}
+function ciz() {
+  const t = tarih(Math.min(S.dk, BITIS - 1));
+  tp.zaman(`${t.gun} ${t.gad} ${tarih(S.dk).saat}`, S.dk / BITIS);
+  haritaCiz(); kpiCiz(); ekran0(); ekran1(); ekran2();
+}
+
+/* ---------- Kontroller ---------- */
+function tik() {
+  const hedef = Math.min(BITIS, S.dk + TIK);
+  while (S.dk < hedef) { altAdim(); if (S.durAt && S.dk >= S.durAt) { S.durAt = null; durdur(); L("Senaryo anı geçti, simülasyon duraklatıldı. Anomali sekmesini incele."); break; } }
+  ciz();
+  if (S.dk >= BITIS) { durdur("Simülasyonu başlat"); L("Simülasyon bitti: 21 Ekim – 21 Kasım (32 gün).", "ok"); }
+}
+function dongu() { if (!calis) return; tik(); if (calis) zam = setTimeout(dongu, 220 / hiz); }
+function baslat() { if (S.dk >= BITIS) sifirla(); calis = true; tp.calisiyor(true); dongu(); }
+function durdur(yazi) { calis = false; clearTimeout(zam); tp.calisiyor(false, yazi); }
+function sifirla() { durdur("Simülasyonu başlat"); S = yeniDurum(); $("tpGunluk").innerHTML = ""; basariIsaret(); L("Simülasyon sıfırlandı: 21 Ekim 00:00."); ciz(); }
+function atla(hedef) {
+  hedef = Math.max(0, Math.min(BITIS - 2, hedef));
+  if (hedef < S.dk) S = yeniDurum();
+  sessiz = true; while (S.dk < hedef) altAdim(); sessiz = false;
+  const t = tarih(hedef); L(`${t.gun} ${t.saat} anına atlandı (aradaki taramalar hızlıca işlendi; ${S.std ? S.std.ad + " etkin" : "öğrenme sürüyor"}).`);
+  $("gunAtla").value = Math.floor(hedef / 1440); $("gunYazi").textContent = t.gun;
+  basariIsaret(); ciz();
+}
+function segSec(i) { secili = i; $("segSec").value = i; ciz(); }
+
+$("tpOynat").addEventListener("click", () => (calis ? durdur() : baslat()));
+$("tpAdim").addEventListener("click", () => { if (calis) durdur(); if (S.dk < BITIS) tik(); });
+$("tpSifirla").addEventListener("click", sifirla);
+tp.tekSecim("tpHiz", (b) => { hiz = +b.dataset.hiz; });
+tp.tekSecim("tpAsamalar", (b) => { asama = +b.dataset.asama; ozetCiz(); ozellikCiz(); ciz(); L(`Aşama: ${ASAMA[asama]} görünümü${asama ? " (PoC simülasyonu üzerine bu aşamanın özellikleri eklendi)" : ""}.`); });
+const sekmeSec = tp.sekmeler("tpSekmeler", () => ciz());
+tp.tekSecim("senaryoG", (b) => {
+  if (b.dataset.s === "ay") { sifirla(); baslat(); }
+  if (b.dataset.s === "s0") { durdur(); atla(13 * 1440 + 22 * 60); }
+  if (b.dataset.s === "17") { durdur(); atla(27 * 1440 + 13 * 60 + 30); S.durAt = 27 * 1440 + 14 * 60 + 30; secili = SID("d100mz"); $("segSec").value = secili; sekmeSec($("sk2")); baslat(); }
+});
+$("gunAtla").addEventListener("input", (e) => { $("gunYazi").textContent = tarih(e.target.value * 1440).gun; });
+$("gunAtla").addEventListener("change", (e) => atla(e.target.value * 1440 + 8 * 60));
+$("esik").addEventListener("input", (e) => { esikSkor = +e.target.value; $("esikYazi").textContent = esikSkor.toFixed(1).replace(".", ","); });
+$("tpIlerleme").addEventListener("click", (e) => { const r = e.currentTarget.getBoundingClientRect(); atla(2 * Math.round((e.clientX - r.left) / r.width * BITIS / 2)); });
+$("segSec").innerHTML = SEG.map((s, i) => `<option value="${i}">${s.ad} · ${s.kat}</option>`).join("");
+$("segSec").addEventListener("change", (e) => segSec(+e.target.value));
+$("esikTablo").innerHTML = Object.entries(ESIK).map(([k, [a, b]]) => `<tr><td>${k}</td><td>&lt; ${a}</td><td>&lt; ${b}</td><td>≥ ${b}</td></tr>`).join("");
+
+S = yeniDurum();
+haritaKur(); ozetCiz(); ozellikCiz();
+tp.isaretler([{ oran: 14 / GUN, etiket: "S₀" }, { oran: 21 / GUN, etiket: "S₁" }, { oran: 28 / GUN, etiket: "S₂" }]);
+$("segSec").value = secili;
+ciz();
+L("Hazır: sahte 1 aylık veri (21 Ekim – 21 Kasım 2026). Her adım 15 tile taraması işler.");
+requestAnimationFrame(anim);
+</script>
+</body>
+</html>
