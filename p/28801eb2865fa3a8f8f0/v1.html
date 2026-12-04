@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="tr">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:"><meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volumes de trafic – Eurométropole (PoC) · TomAI prototipi</title>
+<style>
+/* ============================================================
+   TOMAI PROTOTİP İSKELETİ — bu bölümü değiştirmeyin.
+   Bileşenler "tp-" önekiyle başlar. Prototipe özel CSS, en alttaki
+   "PROTOTİPE ÖZEL" bölümüne yazılır. Genel element seçicisi
+   (svg, button, div, * gibi) eklemeyin; bileşen sınıflarını kullanın.
+   ============================================================ */
+:root {
+  --tp-bg: #eef2f4; --tp-yuzey: #ffffff; --tp-yuzey-2: #f6f8f9; --tp-murekkep: #13212b; --tp-soluk: #5b6b75;
+  --tp-cizgi: #d5dde1; --tp-vurgu: #0b6e69; --tp-vurgu-koyu: #085752; --tp-vurgu-acik: #dcefec;
+  --tp-ust: #102029; --tp-ust-2: #1a2e39; --tp-ust-yazi: #e6eef1; --tp-ust-soluk: #9db1bb;
+  --tp-ok: #17804a; --tp-ok-acik: #e0f3e8; --tp-uyari: #a35a00; --tp-uyari-acik: #fff0d9; --tp-hata: #c0352b; --tp-hata-acik: #fde8e6;
+  --tp-pasif: #8e9aa1; --tp-pasif-acik: #eceff1;
+  /* Veri serileri (rotalar, kuryeler, grafikler) için ayırt edilebilir renkler */
+  --tp-s1: #0b6e69; --tp-s2: #e2711d; --tp-s3: #5b5bd6; --tp-s4: #c2398a; --tp-s5: #2f8fd8; --tp-s6: #7a9a16; --tp-s7: #a0522d; --tp-s8: #4b5563;
+  --tp-yol: #ffffff; --tp-su: #b9d8ee; --tp-yesil: #d9ead3; --tp-zemin: #f4f2ec;
+  --tp-f: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --tp-f-baslik: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --tp-f-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --tp-r: 12px; --tp-r-k: 8px; --tp-golge: 0 1px 2px rgb(16 32 41 / .06), 0 6px 18px rgb(16 32 41 / .06);
+  --tp-gecis: 160ms ease;
+  color-scheme: light;
+}
+.tp-koyu {
+  --tp-bg: #0d171d; --tp-yuzey: #15222a; --tp-yuzey-2: #1b2b34; --tp-murekkep: #e3ecef; --tp-soluk: #9aadb6; --tp-cizgi: #2a3b45;
+  --tp-vurgu: #3fbfae; --tp-vurgu-koyu: #5fd3c3; --tp-vurgu-acik: #143531; --tp-ok: #5ccf8e; --tp-ok-acik: #133023; --tp-uyari: #f1a65a;
+  --tp-uyari-acik: #3a2814; --tp-hata: #ff8a7d; --tp-hata-acik: #3d1915; --tp-pasif-acik: #22323b; --tp-zemin: #172630; --tp-yol: #2b3d48; --tp-su: #1f4058; --tp-yesil: #1d3327;
+  color-scheme: dark;
+}
+.tp *, .tp *::before, .tp *::after { box-sizing: border-box; }
+body.tp { margin: 0; background: var(--tp-bg); color: var(--tp-murekkep); font: 15px/1.5 var(--tp-f); min-height: 100vh; }
+.tp h1, .tp h2, .tp h3 { font-family: var(--tp-f-baslik); margin: 0; line-height: 1.25; }
+.tp p { margin: 0; }
+.tp-ik { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: inline-block; vertical-align: middle; }
+.tp-ik.k { width: 15px; height: 15px; } .tp-ik.b { width: 22px; height: 22px; }
+.tp :focus-visible { outline: 3px solid color-mix(in srgb, var(--tp-vurgu) 55%, transparent); outline-offset: 2px; border-radius: 6px; }
+.tp [hidden] { display: none !important; }
+.tp-gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Üst şerit: marka, aşamalar, durum ---------- */
+.tp-ust { background: var(--tp-ust); color: var(--tp-ust-yazi); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px clamp(14px, 2.5vw, 28px); }
+.tp-marka { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tp-marka-ikon { width: 38px; height: 38px; border-radius: 10px; background: var(--tp-vurgu); color: #fff; display: grid; place-items: center; flex: none; }
+.tp-marka b { display: block; font: 600 1.05rem/1.2 var(--tp-f-baslik); }
+.tp-marka small { display: block; color: var(--tp-ust-soluk); font-size: .8rem; }
+.tp-asamalar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.tp-asama { display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid #2c4350; background: var(--tp-ust-2); color: var(--tp-ust-yazi); font: inherit; cursor: pointer; text-align: left; transition: background var(--tp-gecis), border-color var(--tp-gecis); }
+.tp-asama:hover { border-color: var(--tp-vurgu); }
+.tp-asama .no { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #2c4350; font: 700 .8rem var(--tp-f-baslik); flex: none; }
+.tp-asama b { display: block; font-size: .86rem; line-height: 1.15; }
+.tp-asama small { display: block; font-size: .74rem; color: var(--tp-ust-soluk); line-height: 1.15; }
+.tp-asama[aria-pressed="true"] { background: #fff; color: var(--tp-ust); border-color: #fff; }
+.tp-asama[aria-pressed="true"] .no { background: var(--tp-vurgu); color: #fff; }
+.tp-asama[aria-pressed="true"] small { color: var(--tp-soluk); }
+.tp-asama.gecti .no { background: var(--tp-ok); color: #fff; }
+.tp-ust-sag { display: flex; gap: 8px; align-items: center; }
+.tp-ust .tp-ikon-btn { background: var(--tp-ust-2); border-color: #2c4350; color: var(--tp-ust-yazi); }
+@media (max-width: 1100px) { .tp-ust { grid-template-columns: 1fr auto; } .tp-asamalar { grid-column: 1 / -1; justify-content: flex-start; order: 3; } }
+
+/* ---------- Simülasyon kontrol çubuğu (yapışkan) ---------- */
+.tp-kontrol { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--tp-yuzey) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--tp-cizgi); padding: 10px clamp(14px, 2.5vw, 28px); display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.tp-kontrol-grup { display: flex; gap: 6px; align-items: center; }
+.tp-zaman { flex: 1 1 260px; display: grid; gap: 4px; min-width: 200px; }
+.tp-zaman-ust { display: flex; justify-content: space-between; font-size: .8rem; color: var(--tp-soluk); font-variant-numeric: tabular-nums; }
+.tp-zaman-ust b { color: var(--tp-murekkep); }
+.tp-ilerleme { position: relative; height: 8px; border-radius: 999px; background: var(--tp-pasif-acik); overflow: visible; }
+.tp-ilerleme > i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--tp-vurgu); transition: width 240ms linear; }
+.tp-ilerleme > span { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--tp-soluk); border-radius: 1px; }
+.tp-ilerleme > span::after { content: attr(data-etiket); position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-size: .7rem; color: var(--tp-soluk); white-space: nowrap; }
+.tp-durum-yazi { display: inline-flex; align-items: center; gap: 7px; font-size: .86rem; color: var(--tp-soluk); }
+.tp-durum-yazi i { width: 9px; height: 9px; border-radius: 50%; background: var(--tp-pasif); }
+.tp-durum-yazi.calisiyor i { background: var(--tp-ok); animation: tp-nabiz 1.2s ease-in-out infinite; }
+@keyframes tp-nabiz { 50% { opacity: .3; } }
+
+/* ---------- Aşama özeti (açılır) ---------- */
+.tp-ozet { margin: 14px clamp(14px, 2.5vw, 28px) 0; background: var(--tp-yuzey); border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r); box-shadow: var(--tp-golge); }
+.tp-ozet > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.tp-ozet > summary::-webkit-details-marker { display: none; }
+.tp-ozet > summary .tp-ik:last-child { margin-left: auto; transition: transform var(--tp-gecis); color: var(--tp-soluk); }
+.tp-ozet[open] > summary .tp-ik:last-child { transform: rotate(180deg); }
+.tp-ozet-icerik { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; padding: 0 16px 16px; font-size: .9rem; }
+.tp-ozet-icerik h3 { font-size: .78rem; color: var(--tp-soluk); font-weight: 600; margin-bottom: 4px; }
+.tp-ozet-icerik ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+@media (max-width: 900px) { .tp-ozet-icerik { grid-template-columns: 1fr; } }
+
+/* ---------- Ana düzen: sol ayarlar · orta sahne · sağ ekranlar ---------- */
+.tp-duzen { display: grid; grid-template-columns: 300px minmax(0, 1fr) 380px; gap: 16px; padding: 16px clamp(14px, 2.5vw, 28px) 28px; max-width: 1760px; margin: 0 auto; align-items: start; }
+.tp-sutun { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 1280px) { .tp-duzen { grid-template-columns: 280px minmax(0, 1fr); } .tp-duzen > .tp-sag { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); } }
+@media (max-width: 860px) { .tp-duzen { grid-template-columns: 1fr; } }
+
+/* ---------- Kart ---------- */
+.tp-kart { background: var(--tp-yuzey); border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r); box-shadow: var(--tp-golge); padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.tp-kart-bas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tp-kart-bas h2 { font-size: 1rem; font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+.tp-kart-bas h2 .tp-ik { color: var(--tp-vurgu); }
+.tp-aciklama { font-size: .84rem; color: var(--tp-soluk); }
+
+/* ---------- Düğmeler ---------- */
+.tp-btn { font: 600 .9rem var(--tp-f); display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 14px; border-radius: var(--tp-r-k); border: 1px solid var(--tp-cizgi); background: var(--tp-yuzey); color: var(--tp-murekkep); cursor: pointer; transition: background var(--tp-gecis), border-color var(--tp-gecis), transform var(--tp-gecis), box-shadow var(--tp-gecis); white-space: nowrap; }
+.tp-btn:hover { border-color: var(--tp-vurgu); color: var(--tp-vurgu); }
+.tp-btn:active { transform: translateY(1px); }
+.tp-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.tp-btn.birincil { background: var(--tp-vurgu); border-color: var(--tp-vurgu); color: #fff; }
+.tp-btn.birincil:hover { background: var(--tp-vurgu-koyu); color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--tp-vurgu) 30%, transparent); }
+.tp-btn.hayalet { border-color: transparent; background: transparent; }
+.tp-btn.hayalet:hover { background: var(--tp-yuzey-2); }
+.tp-ikon-btn { width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; border-radius: var(--tp-r-k); border: 1px solid var(--tp-cizgi); background: var(--tp-yuzey); color: var(--tp-soluk); cursor: pointer; transition: background var(--tp-gecis), color var(--tp-gecis), border-color var(--tp-gecis); }
+.tp-ikon-btn:hover { color: var(--tp-vurgu); border-color: var(--tp-vurgu); }
+.tp-segment { display: inline-flex; border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r-k); background: var(--tp-yuzey); overflow: hidden; }
+.tp-segment button { font: 600 .82rem var(--tp-f); border: 0; background: transparent; color: var(--tp-soluk); padding: 7px 11px; cursor: pointer; transition: background var(--tp-gecis), color var(--tp-gecis); }
+.tp-segment button + button { border-left: 1px solid var(--tp-cizgi); }
+.tp-segment button:hover { color: var(--tp-murekkep); background: var(--tp-yuzey-2); }
+.tp-segment button[aria-pressed="true"] { background: var(--tp-vurgu-acik); color: var(--tp-vurgu); }
+@media (max-width: 600px) { .tp-kontrol .tp-btn.birincil { flex: 1 1 100%; } }
+
+/* ---------- Rozetler (ürün, durum) ---------- */
+.tp-rozet { display: inline-flex; align-items: center; gap: 5px; font: 600 .74rem/1.3 var(--tp-f); padding: 3px 9px; border-radius: 999px; background: var(--tp-vurgu-acik); color: var(--tp-vurgu); white-space: nowrap; }
+.tp-rozet.urun::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tp-rozet.ok { background: var(--tp-ok-acik); color: var(--tp-ok); }
+.tp-rozet.uyari, .tp-rozet.beta { background: var(--tp-uyari-acik); color: var(--tp-uyari); }
+.tp-rozet.hata { background: var(--tp-hata-acik); color: var(--tp-hata); }
+.tp-rozet.pasif, .tp-rozet.dis { background: var(--tp-pasif-acik); color: var(--tp-soluk); }
+
+/* ---------- KPI kutuları ---------- */
+.tp-kpiler { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tp-kpi { background: var(--tp-yuzey); border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r); padding: 12px 14px; display: grid; gap: 4px; box-shadow: var(--tp-golge); }
+.tp-kpi .etiket { font-size: .8rem; color: var(--tp-soluk); display: flex; align-items: center; gap: 6px; }
+.tp-kpi .deger { font: 650 1.6rem/1.1 var(--tp-f-baslik); font-variant-numeric: tabular-nums; }
+.tp-kpi .alt { font-size: .78rem; color: var(--tp-soluk); }
+.tp-kpi.ok { border-color: color-mix(in srgb, var(--tp-ok) 45%, var(--tp-cizgi)); } .tp-kpi.ok .deger { color: var(--tp-ok); }
+.tp-kpi.hata { border-color: color-mix(in srgb, var(--tp-hata) 45%, var(--tp-cizgi)); } .tp-kpi.hata .deger { color: var(--tp-hata); }
+.tp-cubuk { height: 6px; border-radius: 999px; background: var(--tp-pasif-acik); overflow: hidden; }
+.tp-cubuk > i { display: block; height: 100%; background: var(--tp-vurgu); border-radius: inherit; transition: width 300ms ease; }
+
+/* ---------- Harita ve grafik alanları (SVG yalnızca burada genişler) ---------- */
+.tp-harita { position: relative; border-radius: var(--tp-r-k); overflow: hidden; background: var(--tp-zemin); border: 1px solid var(--tp-cizgi); aspect-ratio: 16 / 10; min-height: 320px; }
+.tp-harita > svg { display: block; width: 100%; height: 100%; }
+.tp-harita-ust { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+.tp-harita-ust > * { pointer-events: auto; }
+.tp-lejant { position: absolute; left: 10px; bottom: 10px; background: color-mix(in srgb, var(--tp-yuzey) 92%, transparent); border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r-k); padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .78rem; max-width: calc(100% - 20px); }
+.tp-lejant span { display: inline-flex; align-items: center; gap: 6px; }
+.tp-lejant i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.tp-grafik > svg { display: block; width: 100%; height: auto; }
+.tp-grafik text { fill: var(--tp-soluk); font: 11px var(--tp-f); }
+
+/* ---------- Sekmeler ---------- */
+.tp-sekmeler { display: flex; gap: 2px; border-bottom: 1px solid var(--tp-cizgi); overflow-x: auto; }
+.tp-sekmeler button { font: 600 .86rem var(--tp-f); border: 0; background: none; color: var(--tp-soluk); padding: 9px 12px; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; transition: color var(--tp-gecis), border-color var(--tp-gecis); }
+.tp-sekmeler button:hover { color: var(--tp-murekkep); }
+.tp-sekmeler button[aria-selected="true"] { color: var(--tp-vurgu); border-bottom-color: var(--tp-vurgu); }
+
+/* ---------- Liste, tablo, günlük ---------- */
+.tp-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tp-liste li { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 6px; font-size: .88rem; transition: background var(--tp-gecis); }
+.tp-liste li:hover { background: var(--tp-yuzey-2); }
+.tp-liste li > :last-child { margin-left: auto; }
+.tp-liste li.pasif { color: var(--tp-pasif); }
+.tp-tablo { overflow: auto; max-height: 360px; border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r-k); }
+.tp-tablo table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+.tp-tablo th, .tp-tablo td { padding: 8px 10px; border-bottom: 1px solid var(--tp-cizgi); text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tp-tablo th { position: sticky; top: 0; background: var(--tp-yuzey-2); font-size: .78rem; color: var(--tp-soluk); font-weight: 600; }
+.tp-tablo tbody tr:hover td { background: var(--tp-yuzey-2); }
+.tp-tablo tr.vurgu td { background: var(--tp-vurgu-acik); font-weight: 600; }
+.tp-gunluk { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; display: grid; gap: 0; font-size: .84rem; }
+.tp-gunluk li { display: grid; grid-template-columns: 52px 18px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 4px; border-bottom: 1px solid var(--tp-cizgi); animation: tp-gir 220ms ease; }
+.tp-gunluk time { font: .76rem var(--tp-f-mono); color: var(--tp-soluk); padding-top: 2px; }
+.tp-gunluk .tp-ik { width: 16px; height: 16px; margin-top: 2px; color: var(--tp-soluk); }
+.tp-gunluk li.ok .tp-ik { color: var(--tp-ok); } .tp-gunluk li.uyari .tp-ik { color: var(--tp-uyari); } .tp-gunluk li.hata .tp-ik { color: var(--tp-hata); } .tp-gunluk li.bilgi .tp-ik { color: var(--tp-vurgu); }
+@keyframes tp-gir { from { opacity: 0; transform: translateY(-3px); } }
+.tp-kod { font: .8rem/1.55 var(--tp-f-mono); background: var(--tp-ust); color: #d6e4ea; padding: 12px; border-radius: var(--tp-r-k); overflow-x: auto; margin: 0; }
+.tp-kutu { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--tp-r-k); font-size: .86rem; background: var(--tp-vurgu-acik); }
+.tp-kutu.uyari { background: var(--tp-uyari-acik); color: var(--tp-uyari); } .tp-kutu.ok { background: var(--tp-ok-acik); color: var(--tp-ok); } .tp-kutu.hata { background: var(--tp-hata-acik); color: var(--tp-hata); }
+.tp-bos { text-align: center; padding: 28px 12px; color: var(--tp-soluk); display: grid; gap: 8px; justify-items: center; font-size: .88rem; }
+.tp-bos .tp-ik { width: 30px; height: 30px; color: var(--tp-vurgu); }
+
+/* ---------- Telefon çerçevesi (sürücü/kurye uygulaması önizlemesi) ---------- */
+.tp-telefon { width: min(300px, 100%); margin: 0 auto; border-radius: 30px; border: 8px solid var(--tp-ust); background: var(--tp-yuzey); overflow: hidden; box-shadow: var(--tp-golge); }
+.tp-telefon-ust { background: var(--tp-ust); color: #fff; padding: 10px 14px; display: grid; gap: 2px; }
+.tp-telefon-ust b { font-size: 1.15rem; }
+.tp-telefon-govde { padding: 12px; display: grid; gap: 10px; font-size: .88rem; }
+
+/* ---------- Form öğeleri ---------- */
+.tp-alan { display: grid; gap: 5px; font-size: .84rem; }
+.tp-alan > span { color: var(--tp-soluk); font-weight: 600; display: flex; justify-content: space-between; }
+.tp-alan input[type="range"] { accent-color: var(--tp-vurgu); width: 100%; }
+.tp-alan input[type="text"], .tp-alan input[type="number"], .tp-alan select { font: inherit; font-size: .9rem; padding: 8px 10px; border: 1px solid var(--tp-cizgi); border-radius: var(--tp-r-k); background: var(--tp-yuzey-2); color: var(--tp-murekkep); width: 100%; }
+.tp-secenekler { display: grid; gap: 6px; }
+.tp-secenek { display: grid; gap: 2px; text-align: left; font: inherit; padding: 10px 12px; border-radius: var(--tp-r-k); border: 1px solid var(--tp-cizgi); background: var(--tp-yuzey); color: inherit; cursor: pointer; transition: border-color var(--tp-gecis), background var(--tp-gecis); }
+.tp-secenek:hover { border-color: var(--tp-vurgu); }
+.tp-secenek[aria-pressed="true"] { border-color: var(--tp-vurgu); background: var(--tp-vurgu-acik); }
+.tp-secenek small { color: var(--tp-soluk); font-size: .78rem; }
+.tp-secenek:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ---------- Bildirim ---------- */
+.tp-bildirimler { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: grid; gap: 8px; width: min(340px, calc(100vw - 32px)); }
+.tp-bildirim { display: flex; gap: 10px; align-items: flex-start; background: var(--tp-yuzey); border: 1px solid var(--tp-cizgi); border-left: 4px solid var(--tp-vurgu); border-radius: var(--tp-r-k); padding: 10px 12px; box-shadow: 0 10px 28px rgb(16 32 41 / .18); font-size: .88rem; animation: tp-gir 200ms ease; }
+.tp-bildirim.ok { border-left-color: var(--tp-ok); } .tp-bildirim.uyari { border-left-color: var(--tp-uyari); } .tp-bildirim.hata { border-left-color: var(--tp-hata); }
+
+@media (prefers-reduced-motion: reduce) { .tp *, .tp *::before, .tp *::after { animation: none !important; transition: none !important; } }
+
+/* ============================================================
+   PROTOTİPE ÖZEL — prototipin kendi CSS'i yalnızca buraya yazılır.
+   ============================================================ */
+#tpKpiler { grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); }
+#tpHarita { width: 100%; }
+#tpSekmeler button { padding: 9px 9px; }
+.hv-sar { flex-wrap: wrap; } .hv-satir { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .hv-panel { display: grid; gap: 12px; } .hv-h3 { font-size: .92rem; font-weight: 600; }
+.hv-frc { display: flex; flex-wrap: wrap; gap: 6px; }
+.hv-frc label { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 1px solid var(--tp-cizgi); border-radius: 999px; font-size: .84rem; cursor: pointer; background: var(--tp-yuzey); }
+.hv-frc input, .hv-onay input { accent-color: var(--tp-vurgu); margin: 0; }
+.hv-frc label:has(input:checked) { border-color: var(--tp-vurgu); background: var(--tp-vurgu-acik); color: var(--tp-vurgu); }
+.hv-onay { display: flex; gap: 8px; align-items: center; font-size: .86rem; }
+.hv-ozl li { padding: 5px 6px; font-size: .84rem; } .hv-oz { display: flex; flex-wrap: wrap; gap: 3px 6px; align-items: center; }
+#hvSvg { user-select: none; touch-action: manipulation; } #hvSvg.ciz { cursor: crosshair; }
+.hv-alt { stroke: var(--tp-yol); stroke-linecap: round; vector-effect: non-scaling-stroke; cursor: pointer; }
+.hv-seg { stroke-linecap: round; vector-effect: non-scaling-stroke; cursor: pointer; transition: opacity .25s, stroke .25s; }
+.hv-sonuc .hv-seg { opacity: .22; } .hv-sonuc .hv-seg.sec { opacity: 1; } .hv-seg.odak { stroke: var(--tp-murekkep) !important; opacity: 1 !important; }
+.hv-komun { fill: transparent; stroke: var(--tp-soluk); stroke-width: 1.5; stroke-dasharray: 6 6; opacity: .55; vector-effect: non-scaling-stroke; }
+.hv-etiket { font: 600 19px var(--tp-f); fill: var(--tp-soluk); paint-order: stroke; stroke: var(--tp-zemin); stroke-width: 5px; pointer-events: none; }
+.hv-alan { fill: color-mix(in srgb, var(--tp-vurgu) 12%, transparent); stroke: var(--tp-vurgu); stroke-width: 3; stroke-dasharray: 10 6; vector-effect: non-scaling-stroke; pointer-events: none; }
+.hv-kose { fill: var(--tp-vurgu); pointer-events: none; } .hv-ist { fill: var(--tp-yuzey); stroke: var(--tp-s3); stroke-width: 2.2; }
+.hv-arac { fill: var(--tp-yuzey); stroke: var(--tp-murekkep); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.hv-lej-alan { border: 2px dashed var(--tp-vurgu); border-radius: 2px !important; } .hv-lej-ist { border: 2px solid var(--tp-s3); }
+.hv-pop { position: absolute; z-index: 3; background: var(--tp-yuzey); border: 1px solid var(--tp-cizgi); border-radius: 8px; box-shadow: var(--tp-golge); padding: 8px 10px; font-size: .84rem; min-width: 190px; transform: translate(-50%, calc(-100% - 12px)); line-height: 1.55; }
+.hv-pop .tp-ikon-btn { width: 26px; height: 26px; float: right; margin: -2px -4px 0 8px; }
+.hv-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; font-size: .86rem; margin: 0; } .hv-dl dt { color: var(--tp-soluk); } .hv-dl dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hv-ozet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .hv-ozet > div { background: var(--tp-yuzey-2); border-radius: 8px; padding: 8px 10px; display: grid; }
+.hv-ozet small { color: var(--tp-soluk); font-size: .78rem; } .hv-ozet b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.hv-grafik text { font-size: 12px; } .hv-bar { fill: var(--tp-s1); } .hv-bar.on { fill: var(--tp-s2); }
+.hv-kontrolu li > :last-child { margin-left: 0; } .hv-kontrolu .tp-ik { color: var(--tp-ok); }
+.hv-kapsama { display: grid; gap: 6px; font-size: .84rem; } .hv-kapsama > div { display: grid; grid-template-columns: 52px minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.hv-tablo-satir { cursor: pointer; } .hv-nabiz { animation: hv-nabiz 1s ease 3; }
+@keyframes hv-nabiz { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--tp-vurgu) 35%, transparent); } }
+
+</style>
+</head>
+<body class="tp">
+
+<!-- İkon seti: <svg class="tp-ik"><use href="#tp-oynat"/></svg> — yeni ikon gerekirse buraya <symbol> ekleyin; emoji kullanmayın. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="tp-oynat" viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z"/></symbol>
+  <symbol id="tp-duraklat" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></symbol>
+  <symbol id="tp-ileri" viewBox="0 0 24 24"><path d="M5 5v14l9-7z"/><path d="M18 5v14"/></symbol>
+  <symbol id="tp-sifirla" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></symbol>
+  <symbol id="tp-hiz" viewBox="0 0 24 24"><path d="M12 14l4-5"/><path d="M4.5 18a9 9 0 1 1 15 0"/></symbol>
+  <symbol id="tp-harita" viewBox="0 0 24 24"><path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="tp-katman" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="tp-konum" viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="tp-depo" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6"/></symbol>
+  <symbol id="tp-kurye" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h4l3-6h4l1 6"/><path d="M13 11l-2-4H8"/></symbol>
+  <symbol id="tp-kamyon" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></symbol>
+  <symbol id="tp-rota" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></symbol>
+  <symbol id="tp-trafik" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="3"/><circle cx="12" cy="8" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="16" r="1.4"/></symbol>
+  <symbol id="tp-grafik" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="tp-saat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="tp-tamam" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></symbol>
+  <symbol id="tp-uyari" viewBox="0 0 24 24"><path d="M10.3 4.3L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.2v.3"/></symbol>
+  <symbol id="tp-hata" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+  <symbol id="tp-bilgi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></symbol>
+  <symbol id="tp-ayar" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="tp-liste" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="tp-telefon" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="tp-ekran" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M8 20.5h8"/></symbol>
+  <symbol id="tp-kod" viewBox="0 0 24 24"><path d="M8.5 8L4.5 12l4 4M15.5 8l4 4-4 4"/></symbol>
+  <symbol id="tp-ara" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></symbol>
+  <symbol id="tp-asagi" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="tp-ay" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="tp-gunes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="tp-kalem" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></symbol>
+  <symbol id="tp-indir" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></symbol>
+</defs></svg>
+
+<header class="tp-ust">
+  <div class="tp-marka">
+    <span class="tp-marka-ikon"><svg class="tp-ik b"><use href="#tp-trafik"/></svg></span>
+    <div><b>Volumes de trafic – Eurométropole</b><small>HTV (aaht) ile TMJO sorgusu · sahte veri, ağ isteği yok</small></div>
+  </div>
+  <nav class="tp-asamalar" id="tpAsamalar" aria-label="Yol haritası aşamaları">
+    <button class="tp-asama" aria-pressed="true" data-asama="0"><span class="no">1</span><span><b>PoC</b><small>~1 gün</small></span></button>
+    <button class="tp-asama" aria-pressed="false" data-asama="1"><span class="no">2</span><span><b>MVP (ihale demosu)</b><small>2–3 hafta</small></span></button>
+    <button class="tp-asama" aria-pressed="false" data-asama="2"><span class="no">3</span><span><b>Üretim (platform)</b><small>süre planda yok</small></span></button>
+  </nav>
+  <div class="tp-ust-sag">
+    <span class="tp-rozet pasif">Sahte veri</span>
+    <button class="tp-ikon-btn" id="tpTema" aria-label="Koyu temayı aç/kapat"><svg class="tp-ik"><use href="#tp-ay"/></svg></button>
+  </div>
+</header>
+
+<!-- Simülasyon kontrol çubuğu: oynat/duraklat, adım, sıfırla, hız, zaman çizelgesi. Kimlikleri koruyun. -->
+<div class="tp-kontrol" role="region" aria-label="Simülasyon kontrolleri">
+  <div class="tp-kontrol-grup">
+    <button class="tp-btn birincil" id="tpOynat"><svg class="tp-ik"><use href="#tp-oynat"/></svg><span>Simülasyonu başlat</span></button>
+    <button class="tp-ikon-btn" id="tpAdim" aria-label="Bir adım ilerlet"><svg class="tp-ik"><use href="#tp-ileri"/></svg></button>
+    <button class="tp-ikon-btn" id="tpSifirla" aria-label="Sıfırla"><svg class="tp-ik"><use href="#tp-sifirla"/></svg></button>
+  </div>
+  <div class="tp-segment" role="group" aria-label="Oynatma hızı" id="tpHiz">
+    <button data-hiz="0.5" aria-pressed="false">0,5×</button><button data-hiz="1" aria-pressed="true">1×</button><button data-hiz="2" aria-pressed="false">2×</button><button data-hiz="4" aria-pressed="false">4×</button>
+  </div>
+  <div class="tp-zaman">
+    <div class="tp-zaman-ust"><span class="tp-durum-yazi" id="tpDurum"><i></i><span>Hazır</span></span><span>Demo oturumu <b id="tpSaat">09:00</b></span></div>
+    <div class="tp-ilerleme" id="tpIlerleme"><i></i></div>
+  </div>
+</div>
+
+<details class="tp-ozet" id="tpOzet" open>
+  <summary><svg class="tp-ik"><use href="#tp-rota"/></svg><span id="tpOzetBaslik">PoC · hedef ve başarı ölçütü</span><svg class="tp-ik"><use href="#tp-asagi"/></svg></summary>
+  <div class="tp-ozet-icerik">
+    <div><h3>Hedef</h3><p id="hvHedef"></p></div>
+    <div><h3>Adımlar</h3><ul id="hvAdimlar"></ul></div>
+    <div><h3>Başarı ölçütü</h3><p id="hvBasari"></p></div>
+  </div>
+</details>
+
+<main class="tp-duzen">
+  <aside class="tp-sutun tp-sol">
+    <section class="tp-kart">
+      <div class="tp-kart-bas"><h2><svg class="tp-ik"><use href="#tp-ayar"/></svg>Sorgu filtreleri</h2></div>
+      <div class="tp-alan"><span>Gösterge</span>
+        <div class="tp-segment" id="hvGosterge" role="group" aria-label="Gösterge"><button data-g="tmjo" aria-pressed="true">TMJO (Pzt–Cum)</button><button data-g="tmja" aria-pressed="false">TMJA (AADT)</button></div></div>
+      <div class="tp-alan"><span>Saat dilimi <small id="hvBirim">araç/gün</small></span>
+        <div class="tp-segment hv-sar" id="hvSaat" role="group" aria-label="Saat dilimi"><button data-s="gun" aria-pressed="true">Tüm gün</button><button data-s="8" aria-pressed="false">08–09</button><button data-s="17" aria-pressed="false">17–18</button><button data-s="ozel" aria-pressed="false">Özel</button></div>
+        <input type="range" id="hvOzel" min="0" max="23" value="12" aria-label="Özel saat" hidden></div>
+      <div class="tp-alan"><span>Yol sınıfı (FRC)</span><div class="hv-frc" id="hvFrc"></div></div>
+      <label class="tp-alan"><span>Hazır bölge (komün)</span><select id="hvKomun"></select></label>
+      <div class="hv-satir"><button class="tp-btn" id="hvCiz"><svg class="tp-ik k"><use href="#tp-kalem"/></svg><span>Alan çiz</span></button><button class="tp-btn hayalet" id="hvTemizle">Temizle</button></div>
+      <p class="tp-aciklama">Alan çiz: haritaya tıklayarak köşe ekleyin, çift tıklayarak bitirin. Orta noktası alanın içindeki segmentler seçilir.</p>
+      <div class="tp-alan"><span>Yıl <span class="tp-rozet pasif" id="hvYilRozet">MVP'de</span></span>
+        <div class="tp-segment" id="hvYil" role="group" aria-label="Yıl"><button data-y="2024" aria-pressed="false">2024</button><button data-y="2025" aria-pressed="true">2025</button></div>
+        <label class="hv-onay"><input type="checkbox" id="hvKars"> 2024 ile karşılaştır (Δ %)</label></div>
+      <div class="tp-alan" id="hvKayitli" hidden><span>Kayıtlı sorgular <span class="tp-rozet ok">çalışıyor</span></span>
+        <div class="hv-satir"><button class="tp-btn" data-k="0">Merkez · HPM</button><button class="tp-btn" data-k="1">Kuzey · tüm gün</button></div></div>
+    </section>
+    <section class="tp-kart">
+      <div class="tp-kart-bas"><h2><svg class="tp-ik"><use href="#tp-liste"/></svg>Bu aşamada çalışanlar</h2></div>
+      <ul class="tp-liste hv-ozl" id="hvOzellikler"></ul>
+    </section>
+  </aside>
+
+  <section class="tp-sutun tp-orta">
+    <div class="tp-kpiler" id="tpKpiler"></div>
+    <section class="tp-kart">
+      <div class="tp-kart-bas"><h2><svg class="tp-ik"><use href="#tp-harita"/></svg>Harita · yön başına trafik hacmi</h2><span class="hv-satir" id="hvHaritaRozet"></span></div>
+      <div class="tp-harita" id="tpHarita">
+        <svg id="hvSvg" viewBox="0 0 1000 625" role="img" aria-label="Eurométropol şematik haritası, hacme göre renkli segmentler">
+          <rect width="1000" height="625" style="fill:var(--tp-zemin)"/>
+          <g style="fill:var(--tp-yesil)"><ellipse cx="560" cy="120" rx="70" ry="38"/><rect x="120" y="470" width="150" height="90" rx="20"/><ellipse cx="800" cy="520" rx="60" ry="45"/><rect x="60" y="80" width="110" height="70" rx="16"/></g>
+          <g style="fill:none;stroke:var(--tp-su);stroke-linecap:round">
+            <path d="M0,430 C140,390 250,470 340,390 S520,250 610,300 S770,210 1000,160" stroke-width="14"/>
+            <path d="M960,0 C920,150 985,300 940,450 S975,580 960,625" stroke-width="40"/>
+            <path d="M610,300 C700,360 760,330 930,380" stroke-width="9"/>
+          </g>
+          <g id="hvKomunG"></g><g id="hvYol"></g><g id="hvSeg"></g><g id="hvIst"></g><g id="hvAlan"></g><g id="hvArac"></g><g id="hvEtiket"></g>
+        </svg>
+        <div class="tp-harita-ust">
+          <span class="tp-rozet" id="hvSure"></span>
+          <span class="hv-satir"><span class="tp-rozet pasif" id="hvMod">Altlık: temsili düz zemin</span><button class="tp-btn" id="hvTum" hidden>Tümünü göster</button></span>
+        </div>
+        <div class="hv-pop" id="hvPop" hidden></div>
+        <div class="tp-lejant" id="tpLejant"></div>
+      </div>
+    </section>
+  </section>
+
+  <aside class="tp-sutun tp-sag">
+    <section class="tp-kart">
+      <div class="tp-sekmeler" role="tablist" id="tpSekmeler">
+        <button role="tab" aria-selected="true" aria-controls="tpEkran0">Veri hazırlık</button>
+        <button role="tab" aria-selected="false" aria-controls="tpEkran1" tabindex="-1">Harita ve sorgu</button>
+        <button role="tab" aria-selected="false" aria-controls="tpEkran2" tabindex="-1">Sonuç çekmecesi</button>
+      </div>
+      <div role="tabpanel" id="tpEkran0" class="hv-panel"></div><div role="tabpanel" id="tpEkran1" class="hv-panel" hidden></div><div role="tabpanel" id="tpEkran2" class="hv-panel" hidden></div>
+    </section>
+    <section class="tp-kart">
+      <div class="tp-kart-bas"><h2><svg class="tp-ik"><use href="#tp-liste"/></svg>Olay günlüğü</h2><span class="tp-rozet pasif">ağ isteği yok</span></div>
+      <ol class="tp-gunluk" id="tpGunluk"></ol>
+    </section>
+  </aside>
+</main>
+
+<div class="tp-bildirimler" id="tpBildirimler" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   İSKELET YARDIMCILARI — değiştirmeyin; prototip kodu bunları kullanır.
+   ============================================================ */
+const tp = {
+  ik: (ad, sinif = "") => `<svg class="tp-ik ${sinif}" aria-hidden="true"><use href="#tp-${ad}"/></svg>`,
+  esc: (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
+  /** Sağ altta kısa bildirim. tur: bilgi | ok | uyari | hata */
+  bildir(metin, tur = "bilgi", sure = 3500) {
+    const el = document.createElement("div");
+    el.className = `tp-bildirim ${tur}`;
+    el.innerHTML = `${tp.ik({ ok: "tamam", uyari: "uyari", hata: "hata" }[tur] || "bilgi")}<span>${tp.esc(metin)}</span>`;
+    document.getElementById("tpBildirimler").prepend(el);
+    setTimeout(() => el.remove(), sure);
+  },
+  /** Olay günlüğüne satır ekler. saat: "08:42" gibi simülasyon saati */
+  gunluk(metin, tur = "bilgi", saat = tp.saatMetni) {
+    const ol = document.getElementById("tpGunluk");
+    const li = document.createElement("li");
+    li.className = tur;
+    li.innerHTML = `<time>${tp.esc(saat)}</time>${tp.ik({ ok: "tamam", uyari: "uyari", hata: "hata" }[tur] || "bilgi")}<span>${tp.esc(metin)}</span>`;
+    ol.prepend(li);
+    while (ol.children.length > 200) ol.lastElementChild.remove();
+  },
+  saatMetni: "00:00",
+  /** Simülasyon saatini ve ilerleme çubuğunu günceller. oran: 0-1 */
+  zaman(saatMetni, oran) {
+    tp.saatMetni = saatMetni;
+    document.getElementById("tpSaat").textContent = saatMetni;
+    document.querySelector("#tpIlerleme > i").style.width = `${Math.max(0, Math.min(1, oran)) * 100}%`;
+  },
+  /** İlerleme çubuğuna işaret koyar (ör. aşama sınırları). */
+  isaretler(liste) {
+    const kap = document.getElementById("tpIlerleme");
+    kap.querySelectorAll("span").forEach((s) => s.remove());
+    for (const { oran, etiket } of liste) {
+      const s = document.createElement("span");
+      s.style.left = `${oran * 100}%`; s.dataset.etiket = etiket;
+      kap.append(s);
+    }
+  },
+  /** Oynat düğmesini ve durum yazısını çalışıyor/duraklatıldı durumuna getirir. */
+  calisiyor(evet, yazi) {
+    const b = document.getElementById("tpOynat");
+    b.querySelector("use").setAttribute("href", evet ? "#tp-duraklat" : "#tp-oynat");
+    b.querySelector("span").textContent = evet ? "Duraklat" : (yazi || "Devam et");
+    const d = document.getElementById("tpDurum");
+    d.classList.toggle("calisiyor", evet);
+    d.querySelector("span").textContent = evet ? "Çalışıyor" : (yazi === "Simülasyonu başlat" ? "Hazır" : "Duraklatıldı");
+  },
+  /** role=tablist içindeki sekmeleri bağlar (fare + ok tuşları). */
+  sekmeler(listeId, degisince = () => {}) {
+    const liste = document.getElementById(listeId);
+    const sekmeler = [...liste.querySelectorAll('[role="tab"]')];
+    const sec = (t, odak) => {
+      for (const s of sekmeler) {
+        const secili = s === t;
+        s.setAttribute("aria-selected", String(secili)); s.tabIndex = secili ? 0 : -1;
+        const p = document.getElementById(s.getAttribute("aria-controls")); if (p) p.hidden = !secili;
+      }
+      if (odak) t.focus();
+      degisince(sekmeler.indexOf(t));
+    };
+    sekmeler.forEach((s) => s.addEventListener("click", () => sec(s)));
+    liste.addEventListener("keydown", (e) => {
+      const i = sekmeler.indexOf(document.activeElement);
+      if (i < 0 || !["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+      sec(sekmeler[(i + (e.key === "ArrowRight" ? 1 : sekmeler.length - 1)) % sekmeler.length], true);
+    });
+    return sec;
+  },
+  /** aria-pressed ile tek seçimli düğme grubu (hız, senaryo, aşama). */
+  tekSecim(kapsayici, degisince) {
+    const kap = typeof kapsayici === "string" ? document.getElementById(kapsayici) : kapsayici;
+    kap.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b || !kap.contains(b) || b.disabled) return;
+      kap.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      degisince(b);
+    });
+  },
+};
+document.getElementById("tpTema").addEventListener("click", (e) => {
+  const koyu = document.body.classList.toggle("tp-koyu");
+  e.currentTarget.querySelector("use").setAttribute("href", koyu ? "#tp-gunes" : "#tp-ay");
+});
+</script>
+
+<script>
+/* ============================================================
+   PROTOTİP KODU — simülasyon durumu, sahte veri, çizim ve olaylar.
+   ============================================================ */
+const $ = (id) => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const svgEl = (ad, at, ebeveyn) => { const e = document.createElementNS(NS, ad); for (const k in at) e.setAttribute(k, at[k]); if (ebeveyn) ebeveyn.append(e); return e; };
+let tohum = 11; const rnd = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;
+const n0 = (v) => Math.round(v).toLocaleString("tr-TR"), virgul = (v, b = 1) => v.toFixed(b).replace(".", ",");
+const msY = (v) => virgul(v, v < 1 ? 2 : 1), iki = (h) => String(h).padStart(2, "0");
+const svg = $("hvSvg"), TAM = [0, 0, 1000, 625];
+
+const ASAMALAR = [
+  { ad: "PoC", hedef: "HTV teslimatından Eurométropol kesimiyle sınırlı, lokal ve anında sorgulanabilen trafik hacmi prototipi.",
+    adimlar: ["hazirla.py: HTV Shapefile → Eurométropol kesimi → TMJO, hafta içi saat profili, uzunluk ve orta nokta (segments.geojson, communes.geojson)", "serve.mjs: bağımlılıksız Node sunucu, TOMTOM_API_KEY ortam değişkeninden", "index.html: MapLibre haritası, yön başına hacme göre renkli çizgiler ve lejant", "Komün seçimi veya alan çizimiyle sorgu (orta nokta alanın içinde)", "FRC (0,1,2,3,4,6,7) ve saat dilimi filtresi", "Alan özeti ve segment tablosu (ilk 500 satır, tıklayınca yaklaşma)", "CSV/GeoJSON indirme", "Hesaplama süresi rozeti (performance.now())"],
+    basari: "Çizilen alan veya komün sorgusu tarayıcıda milisaniyeler mertebesinde bitmeli ve süre ekranda görünmeli. Planda tahmin; prototipte eşik < 100 ms alındı." },
+  { ad: "MVP (ihale demosu)", hedef: "İhale demosuna hazır, Fransız terminolojili, sunucu tarafında sorgulanan sürüm.",
+    adimlar: ["Çok yıl (2024/2025) ve yıl karşılaştırması", "Fransız terminolojisi: TMJA = AADT, TMJO, HPM/HPS", "Uzunluk ağırlıklı ortalama ve araç-km (VKT)", "Segment profil grafiği: 7×24 ısı haritası", "Veriyi sunucuya taşıma (DuckDB-spatial veya PostGIS); sorgu süresi yanıtta döner", "Altlığı Maps SDK for JavaScript'e geçirme"],
+    basari: "Planda tanımlanmadı (açık). Demo sorgu süresini ölçüp günlüğe yazar." },
+  { ad: "Üretim (platform)", hedef: "Çok kullanıcılı, diğer FCD modüllerini de içeren tam platform.",
+    adimlar: ["Kimlik doğrulama, kullanıcı alanları, kayıtlı sorgular", "Diğer FCD modülleri: Traffic Stats (hız/seyahat süresi), O/D Analysis, Junction Analytics", "HTV openlr/gers_id ile kurumun sayım istasyonlarına eşleme ve kalibrasyon"],
+    basari: "Planda tanımlanmadı (açık)." },
+];
+const OZELLIK = [
+  ["HTV teslimatı okuma (aaht sürümü)", 0, "urun", "Historical Traffic Volumes"],
+  ["hazirla.py ön hesaplama", 0, "dis", "GeoPandas"],
+  ["Hacme göre renkli harita, alan çizimi", 0, "dis", "MapLibre GL JS"],
+  ["Altlık raster karo (isteğe bağlı)", 0, "urun", "Map Display API · Orbis v2"],
+  ["Komün sorgusu (33 komün)", 0, "dis", "IGN ADMIN EXPRESS"],
+  ["FRC ve saat dilimi filtresi", 0], ["CSV / GeoJSON indirme", 0], ["Süre rozeti (performance.now)", 0],
+  ["Çok yıl ve yıl karşılaştırması", 1], ["TMJA / TMJO / HPM / HPS terimleri", 1], ["Uzunluk ağırlıklı ortalama, VKT", 1],
+  ["7×24 segment ısı haritası", 1], ["Sunucu sorgusu", 1, "dis", "DuckDB-spatial / PostGIS"],
+  ["Altlık SDK'ya geçiş", 1, "urun", "Maps SDK for JavaScript"],
+  ["Kimlik doğrulama, kayıtlı sorgular", 2], ["Hız / seyahat süresi modülü", 2, "urun", "Traffic Stats"],
+  ["O/D ve kavşak modülleri", 2, "urun", "O/D Analysis · Junction Analytics"], ["Sayım istasyonu kalibrasyonu (openlr / gers_id)", 2],
+];
+const FRCLER = [0, 1, 2, 3, 4, 6, 7], FRC_TABAN = { 0: 42000, 1: 26000, 2: 15000, 3: 8500, 4: 4200, 6: 1600, 7: 600 };
+const GEN = { 0: 4.5, 1: 4, 2: 3.5, 3: 3, 4: 2.5, 6: 2, 7: 1.8 }, KAPSAMA = { 0: 100, 1: 99, 2: 97, 3: 92, 4: 81, 6: 38, 7: 19 };
+const ESIK = [2000, 5000, 10000, 20000, 40000], RENK = ["--tp-s5", "--tp-s1", "--tp-s6", "--tp-uyari", "--tp-s2", "--tp-hata"];
+const KOMUNLER = [{ ad: "Oberhausbergen", p: [[40, 20], [360, 20], [330, 170], [290, 300], [40, 320]] }, { ad: "Schiltigheim", p: [[360, 20], [640, 20], [620, 150], [330, 170]] }, { ad: "Hoenheim", p: [[640, 20], [905, 20], [880, 250], [700, 320], [620, 150]] }, { ad: "Strasbourg", p: [[330, 170], [620, 150], [700, 320], [600, 460], [360, 450], [290, 300]] }, { ad: "Bischheim", p: [[700, 320], [880, 250], [905, 605], [620, 605], [600, 460]] }, { ad: "Illkirch-Graffenstaden", p: [[360, 450], [600, 460], [620, 605], [380, 605]] }, { ad: "Lingolsheim", p: [[40, 320], [290, 300], [360, 450], [380, 605], [40, 605]] },];
+const ALAN_DEMO = [[470, 215], [640, 185], [730, 300], [665, 405], [515, 415], [440, 320]];
+
+const st = { asama: 0, gosterge: "tmjo", saat: "gun", ozel: 12, frc: new Set(FRCLER), alan: null, renkli: false, sonuc: null, detay: null,
+  yil: 2025, kars: false, olcumler: [], adim: 0, timer: null, hiz: 1, ciz: null, vb: [...TAM] };
+
+/* ---------- Sahte HTV veri seti (hazirla.py çıktısını taklit eder) ---------- */
+const C = 13, R = 9, dugum = [];
+for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) dugum.push([60 + c * 70 + (rnd() - .5) * 18, 45 + r * 67 + (rnd() - .5) * 16]);
+const D = (c, r) => dugum[r * C + c];
+const gauss = (h, m, w) => Math.exp(-((h - m) ** 2) / (2 * w * w));
+function frcBul(yatay, c, r) {
+  if (!yatay && c === 9) return 0;
+  if ((yatay && r === 4) || (!yatay && c === 4)) return 1;
+  if ((yatay && (r === 2 || r === 6)) || (!yatay && c === 11)) return 2;
+  if ((yatay && (r === 1 || r === 7)) || (!yatay && (c === 2 || c === 6))) return 3;
+  const x = rnd(); return x < .45 ? 4 : x < .78 ? 6 : 7;
+}
+const segs = [], yollar = [];
+function yolEkle(a, b, frc) {
+  const k = yollar.length, L = Math.hypot(b[0] - a[0], b[1] - a[1]), uz = Math.round(L * 12), w = GEN[frc];
+  const yol = { frc, segs: [], el: svgEl("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: "hv-alt", "stroke-width": w * 2 + 5, "data-y": k }, $("hvYol")) };
+  yollar.push(yol);
+  const taban = FRC_TABAN[frc] * (.6 + rnd() * .8), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+  for (const yon of [0, 1]) {
+    const d = [0, 1, 2, 3, 4].map(() => taban * (.94 + rnd() * .12)); d.push(taban * .74, taban * .6);
+    const tmjo = d.slice(0, 5).reduce((x, y) => x + y) / 5, tmja = d.reduce((x, y) => x + y) / 7;
+    const p = Array.from({ length: 24 }, (_, h) => .06 + gauss(h, 8, 1.3) * (yon ? .55 : 1.25) + gauss(h, 17.5, 1.5) * (yon ? 1.25 : .55) + .45 * gauss(h, 13, 3.5));
+    const pt = p.reduce((x, y) => x + y), hw = p.map((v) => tmjo * v / pt * (.97 + rnd() * .06));
+    const [P, Q] = yon ? [b, a] : [a, b], sx = yon ? -ux : ux, sy = yon ? -uy : uy, o = w * 1.1;
+    const s = { i: segs.length, id: `S${10000 + segs.length}`, yol: k, yon, frc, osm: 400000000 + Math.floor(rnd() * 9e7), uz, d, tmjo, tmja, hw,
+      k25: .96 + rnd() * .1, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+      P: [P[0] - sy * o + sx * 5, P[1] + sx * o + sy * 5], Q: [Q[0] - sy * o - sx * 5, Q[1] + sx * o - sy * 5] };
+    s.el = svgEl("line", { x1: s.P[0], y1: s.P[1], x2: s.Q[0], y2: s.Q[1], class: "hv-seg", "stroke-width": w, "data-i": s.i });
+    segs.push(s); yol.segs.push(s);
+  }
+}
+for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+  if (c < C - 1) { const f = frcBul(true, c, r); if (!(f >= 6 && rnd() < .22)) yolEkle(D(c, r), D(c + 1, r), f); }
+  if (r < R - 1) { const f = frcBul(false, c, r); if (!(f >= 6 && rnd() < .22)) yolEkle(D(c, r), D(c, r + 1), f); }
+}
+segs.slice().sort((a, b) => b.frc - a.frc).forEach((s) => $("hvSeg").append(s.el));
+const sapma = segs.map((s) => Math.abs(s.hw.reduce((a, b) => a + b) - s.tmjo) / s.tmjo).sort((a, b) => a - b)[segs.length >> 1] * 100;
+for (const k of KOMUNLER) {
+  svgEl("polygon", { points: k.p.join(" "), class: "hv-komun" }, $("hvKomunG"));
+  const t = svgEl("text", { x: k.p.reduce((a, q) => a + q[0], 0) / k.p.length, y: k.p.reduce((a, q) => a + q[1], 0) / k.p.length, class: "hv-etiket", "text-anchor": "middle" }, $("hvEtiket"));
+  t.textContent = k.ad;
+}
+$("hvKomun").innerHTML = `<option value="">— seçilmedi —</option>` + KOMUNLER.map((k, i) => `<option value="${i}">${k.ad}</option>`).join("");
+$("hvFrc").innerHTML = FRCLER.map((f) => `<label><input type="checkbox" value="${f}" checked>FRC ${f}</label>`).join("");
+
+/* ---------- Hesaplar ---------- */
+const saatlik = () => st.saat !== "gun", birim = () => saatlik() ? "araç/saat" : "araç/gün", yk = (s) => st.asama >= 1 && st.yil === 2024 ? 1 / s.k25 : 1;
+const saatAdlari = () => st.asama >= 1 ? { gun: "Tüm gün", 8: "HPM 08–09", 17: "HPS 17–18", ozel: "Özel" } : { gun: "Tüm gün", 8: "08–09", 17: "17–18", ozel: "Özel" };
+const saatAd = () => st.saat === "ozel" ? `Özel ${iki(st.ozel)}–${iki((st.ozel + 1) % 24)}` : saatAdlari()[st.saat];
+const gostergeAd = () => st.gosterge === "tmjo" ? "TMJO" : "TMJA";
+const deger = (s) => (!saatlik() ? (st.gosterge === "tmjo" ? s.tmjo : s.tmja) : s.hw[st.saat === "ozel" ? st.ozel : +st.saat]) * yk(s);
+const renk = (v) => { const f = saatlik() ? 1 / 12 : 1, i = ESIK.findIndex((e) => v < e * f); return `var(${RENK[i < 0 ? 5 : i]})`; };
+const icinde = ([x, y], p) => { let ic = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ic = !ic; } return ic; };
+
+function sorgula(kaynak) {
+  if (!st.alan) { st.sonuc = null; hepsiniCiz(); return; }
+  const t0 = performance.now(), sec = [];
+  for (const s of segs) if (st.frc.has(s.frc) && icinde(s.mid, st.alan.p)) sec.push({ s, v: deger(s) });
+  sec.sort((a, b) => b.v - a.v);
+  const yolU = new Map(); let top = 0, max = 0, agir = 0, uzT = 0;
+  for (const { s, v } of sec) { top += v; if (v > max) max = v; yolU.set(s.yol, s.uz); agir += v * s.uz; uzT += s.uz; }
+  const km = [...yolU.values()].reduce((a, b) => a + b, 0) / 1000;
+  const ms0 = performance.now() - t0, sunucu = st.asama >= 1;
+  st.sonuc = { sec, n: sec.length, km, ort: sec.length ? top / sec.length : 0, ortA: uzT ? agir / uzT : 0, max, vkt: agir / 1000, ms: sunucu ? ms0 + 18 + rnd() * 34 : ms0, sunucu };
+  st.olcumler.push(st.sonuc.ms);
+  if (!st.detay || !sec.some((r) => r.s === st.detay)) st.detay = sec[0]?.s || null;
+  hepsiniCiz();
+  tp.gunluk(`${kaynak}: ${n0(sec.length)} segment, ${virgul(km)} km, ${msY(st.sonuc.ms)} ms${sunucu ? " (sunucu, simüle)" : ""}`, sec.length ? "bilgi" : "uyari");
+}
+
+/* ---------- Çizim ---------- */
+function boya() {
+  const secSet = st.sonuc ? new Set(st.sonuc.sec.map((r) => r.s)) : null;
+  $("hvSeg").classList.toggle("hv-sonuc", !!secSet);
+  for (const y of yollar) y.el.style.display = st.frc.has(y.frc) ? "" : "none";
+  for (const s of segs) {
+    s.el.style.display = st.frc.has(s.frc) ? "" : "none";
+    s.el.style.stroke = st.renkli ? renk(deger(s)) : "var(--tp-pasif)";
+    s.el.classList.toggle("sec", !!secSet && secSet.has(s));
+    s.el.classList.toggle("odak", st.detay === s);
+  }
+}
+function alanCiz() {
+  const g = $("hvAlan"); g.innerHTML = "";
+  if (st.ciz) {
+    if (st.ciz.length) svgEl("polyline", { points: st.ciz.join(" "), class: "hv-alan" }, g);
+    st.ciz.forEach((p) => svgEl("circle", { cx: p[0], cy: p[1], r: 6, class: "hv-kose" }, g));
+  } else if (st.alan) svgEl("polygon", { points: st.alan.p.join(" "), class: "hv-alan" }, g);
+}
+function lejantCiz() {
+  const f = saatlik() ? 1 / 12 : 1, k = (v) => v >= 1000 ? (v / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "k" : String(Math.round(v));
+  const e = ESIK.map((v) => k(v * f));
+  const et = [`<${e[0]}`, `${e[0]}–${e[1]}`, `${e[1]}–${e[2]}`, `${e[2]}–${e[3]}`, `${e[3]}–${e[4]}`, `>${e[4]}`];
+  $("tpLejant").innerHTML = et.map((t, i) => `<span><i style="background:var(${RENK[i]})"></i>${tp.esc(t)}</span>`).join("") + `<span><b>${birim()}</b></span><span><i class="hv-lej-alan"></i>Seçili alan</span>`
+    + (st.asama === 2 ? `<span><i class="hv-lej-ist"></i>Sayım istasyonu</span>` : "");
+}
+function kpiCiz() {
+  const r = st.sonuc, b = birim(), ort = r ? (st.asama >= 1 ? r.ortA : r.ort) : 0;
+  const bes = st.asama === 0 ? ["grafik", "Maksimum", r ? n0(r.max) : "—", b]
+    : st.asama === 1 ? ["rota", "Araç-km (VKT)", r ? n0(r.vkt) : "—", saatlik() ? "araç-km/saat" : "araç-km/gün"]
+    : ["konum", "Kalibrasyon (sayım/HTV)", "0,97", "14 istasyondan 12'si eşleşti"];
+  const k = [
+    ["saat", "Hesaplama süresi", r ? msY(r.ms) + " ms" : "—", r ? (r.sunucu ? "sunucu · DuckDB-spatial (simüle)" : "tarayıcı · performance.now()") : "sorgu bekleniyor", r ? (r.ms < 100 ? "ok" : "hata") : ""],
+    ["liste", "Segment (yön)", r ? n0(r.n) : "—", "orta nokta alanın içinde"], ["harita", "Yol uzunluğu", r ? virgul(r.km) + " km" : "—", "iki yön bir kez sayılır"],
+    ["trafik", st.asama >= 1 ? "Ortalama (uzunluk ağırlıklı)" : "Ortalama (aritmetik)", r ? n0(ort) : "—", `${gostergeAd()} · ${b}`], bes];
+  $("tpKpiler").innerHTML = k.map(([ik, et, d, alt, s = ""]) => `<div class="tp-kpi ${s}"><span class="etiket">${tp.ik(ik, "k")}${et}</span><span class="deger">${d}</span><span class="alt">${alt}</span></div>`).join("");
+  const sr = $("hvSure");
+  sr.className = `tp-rozet ${r ? (r.ms < 100 ? "ok" : "hata") : "pasif"}`;
+  sr.innerHTML = `${tp.ik("saat", "k")}${r ? msY(r.ms) + " ms" : "sorgu yok"}`;
+}
+function rozetCiz() {
+  $("hvHaritaRozet").innerHTML = `<span class="tp-rozet urun">Historical Traffic Volumes</span>` + (st.asama === 0
+    ? `<span class="tp-rozet urun">Map Display API · Orbis v2</span><span class="tp-rozet dis">MapLibre GL JS</span>`
+    : `<span class="tp-rozet urun">Maps SDK for JavaScript</span>`);
+  $("hvMod").textContent = st.ciz ? "Çizim: tıkla = köşe, çift tıkla = bitir" : st.asama === 0 ? "Altlık: Orbis v2 raster (temsili düz zemin)" : "Altlık: Maps SDK for JavaScript (temsili)";
+  const g = $("hvIst"); g.innerHTML = "";
+  if (st.asama === 2) segs.filter((s) => s.frc <= 3 && s.yon === 0).filter((_, i) => i % 5 === 2).slice(0, 14)
+    .forEach((s) => svgEl("use", { href: "#tp-konum", x: s.mid[0] - 13, y: s.mid[1] - 26, width: 26, height: 26, class: "hv-ist" }, g));
+}
+function ozetCiz() {
+  const a = ASAMALAR[st.asama];
+  $("tpOzetBaslik").textContent = `${a.ad} · hedef ve başarı ölçütü`;
+  $("hvHedef").textContent = a.hedef; $("hvBasari").textContent = a.basari;
+  $("hvAdimlar").innerHTML = a.adimlar.map((x) => `<li>${tp.esc(x)}</li>`).join("");
+  $("hvOzellikler").innerHTML = OZELLIK.map(([ad, a2, tur, urun]) => { const on = st.asama >= a2;
+    return `<li class="${on ? "" : "pasif"}"><span class="hv-oz">${tp.esc(ad)}${urun ? `<span class="tp-rozet ${tur}">${tp.esc(urun)}</span>` : ""}</span><span class="tp-rozet ${on ? "ok" : "pasif"}">${on ? "çalışıyor" : a2 === 1 ? "MVP'de" : "Üretimde"}</span></li>`; }).join("");
+}
+function formEsitle() {
+  const mvp = st.asama >= 1, ad = saatAdlari();
+  document.querySelectorAll("#hvGosterge button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === st.gosterge)));
+  document.querySelectorAll("#hvSaat button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.s === st.saat)); b.textContent = ad[b.dataset.s]; });
+  document.querySelectorAll("#hvYil button").forEach((b) => { b.disabled = !mvp; b.setAttribute("aria-pressed", String(+b.dataset.y === st.yil)); });
+  document.querySelectorAll("#hvFrc input").forEach((c) => { c.checked = st.frc.has(+c.value); });
+  $("hvKars").disabled = !mvp; $("hvKars").checked = st.kars;
+  $("hvYilRozet").className = `tp-rozet ${mvp ? "ok" : "pasif"}`; $("hvYilRozet").textContent = mvp ? "çalışıyor" : "MVP'de";
+  $("hvKayitli").hidden = st.asama < 2;
+  $("hvOzel").hidden = st.saat !== "ozel"; $("hvOzel").value = st.ozel;
+  $("hvBirim").textContent = st.saat === "ozel" ? `${saatAd()} · ${birim()}` : birim();
+  $("hvKomun").value = st.alan?.komun ?? "";
+  $("hvCiz").querySelector("span").textContent = st.ciz ? "Çizimi bitir" : "Alan çiz";
+}
+
+/* ---------- Ekranlar ---------- */
+function ekran0() {
+  const kontrol = ["HTV teslimatı aaht sürümü: d1–d7 ve d1h0–d7h23 alanları var", `Eurométropol kesimi: ${n0(segs.length)} segment (yön), ${n0(yollar.length)} yol`, "Uzunluk EPSG:2154'te, orta nokta hesaplandı",
+    `33 komün yüklendi (haritada ${KOMUNLER.length}'si şematik) <span class="tp-rozet dis">IGN ADMIN EXPRESS</span>`, `Saat toplamı / TMJO medyan sapma: %${virgul(sapma)}`];
+  $("tpEkran0").innerHTML = `<div class="hv-satir"><span class="tp-rozet urun">Historical Traffic Volumes</span><span class="tp-rozet dis">hazirla.py · GeoPandas</span></div>
+    <p class="tp-aciklama">Tek veri kaynağı HTV teslimatı. TMJO = mean(d1..d5); saat dilimi = hafta içi AAWHT ortalaması.</p>
+    <ul class="tp-liste hv-kontrolu">${kontrol.map((t) => `<li>${tp.ik("tamam")}<span>${t}</span></li>`).join("")}</ul>
+    <h3 class="hv-h3">FRC bazında kapsama (*_cvg_aadt.json, örnek)</h3>
+    <div class="hv-kapsama">${FRCLER.map((f) => `<div><span>FRC ${f}</span><span class="tp-cubuk"><i style="width:${KAPSAMA[f]}%;${KAPSAMA[f] < 50 ? "background:var(--tp-uyari)" : ""}"></i></span><b>%${KAPSAMA[f]}</b></div>`).join("")}</div>
+    <div class="tp-kutu uyari">${tp.ik("uyari")}<span>FRC 6–7 (yerel ağ) kapsaması düşük. Oran ihale yanıtında belirtilmeli.</span></div>
+    <button class="tp-btn birincil" id="hvGec">${tp.ik("harita", "k")}Haritaya geç</button>`;
+}
+function profilSvg(s) {
+  const h0 = !saatlik() ? -1 : st.saat === "ozel" ? st.ozel : +st.saat, f = yk(s), mx = Math.max(...s.hw) * f;
+  let r = `<svg viewBox="0 0 360 150" role="img" aria-label="Hafta içi saat profili">`;
+  s.hw.forEach((v, h) => { const bh = v * f / mx * 100; r += `<rect class="hv-bar${h === h0 ? " on" : ""}" x="${30 + h * 13.5}" y="${118 - bh}" width="11" height="${bh}" rx="2"><title>${iki(h)}:00 · ${n0(v * f)} araç/saat</title></rect>`; });
+  r += `<line x1="28" x2="356" y1="118.5" y2="118.5" style="stroke:var(--tp-cizgi)"/><text x="356" y="12" text-anchor="end">maks ${n0(mx)} araç/saat</text>`;
+  [0, 6, 12, 18, 23].forEach((h) => { r += `<text x="${35.5 + h * 13.5}" y="138" text-anchor="middle">${h}</text>`; });
+  return r + "</svg>";
+}
+function isiSvg(s) {
+  const we = Array.from({ length: 24 }, (_, h) => .08 + gauss(h, 14, 3.5)), weT = we.reduce((a, b) => a + b);
+  const M = [0, 1, 2, 3, 4, 5, 6].map((d) => Array.from({ length: 24 }, (_, h) => (d < 5 ? s.hw[h] * s.d[d] / s.tmjo : s.d[d] * we[h] / weT) * yk(s)));
+  const mx = Math.max(...M.flat()), gun = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+  let r = `<svg viewBox="0 0 360 150" role="img" aria-label="7×24 hacim ısı haritası">`;
+  M.forEach((row, d) => { r += `<text x="0" y="${d * 17 + 14}">${gun[d]}</text>`;
+    row.forEach((v, h) => { r += `<rect x="${34 + h * 13.5}" y="${d * 17 + 2}" width="12.5" height="15" rx="2" style="fill:color-mix(in srgb,var(--tp-s2) ${Math.round(6 + v / mx * 94)}%,var(--tp-yuzey-2))"><title>${gun[d]} ${iki(h)}:00 · ${n0(v)}</title></rect>`; }); });
+  [0, 6, 12, 18, 23].forEach((h) => { r += `<text x="${40 + h * 13.5}" y="140" text-anchor="middle">${h}</text>`; });
+  return r + "</svg>";
+}
+function ekran1() {
+  const s = st.detay;
+  let h = `<dl class="hv-dl"><dt>Bölge</dt><dd>${tp.esc(st.alan ? st.alan.ad : "seçilmedi")}</dd><dt>Gösterge</dt><dd>${gostergeAd()} · ${birim()}</dd>
+    <dt>Saat dilimi</dt><dd>${saatAd()}${saatlik() ? " (hafta içi AAWHT)" : ""}</dd><dt>FRC</dt><dd>${[...st.frc].sort().join(", ") || "yok"}</dd>
+    <dt>Seçim kuralı</dt><dd>orta nokta alanın içinde</dd>${st.asama >= 1 ? `<dt>Yıl</dt><dd>${st.yil}${st.kars ? " · 2024 ile karşılaştırma" : ""}</dd>` : ""}</dl>`;
+  if (!s) h += `<div class="tp-bos">${tp.ik("konum")}<span>Ayrıntı için haritada bir segmente tıklayın.</span></div>`;
+  else h += `<h3 class="hv-h3">Segment ${s.id} · FRC ${s.frc} · yön ${s.yon ? "B→A" : "A→B"}</h3>
+    <dl class="hv-dl"><dt>osm_id</dt><dd>${s.osm}</dd><dt>TMJA (aadt)</dt><dd>${n0(s.tmja * yk(s))} araç/gün</dd><dt>TMJO mean(d1..d5)</dt><dd>${n0(s.tmjo * yk(s))} araç/gün</dd><dt>Uzunluk</dt><dd>${n0(s.uz)} m</dd></dl>
+    <div class="tp-grafik hv-grafik">${profilSvg(s)}</div><p class="tp-aciklama">Hafta içi saat profili (d1h0–d5h23 ortalaması), seçili saat turuncu.</p>`
+    + (st.asama >= 1 ? `<div class="tp-grafik hv-grafik">${isiSvg(s)}</div><p class="tp-aciklama">7×24 profil (d1h0–d7h23).</p>`
+      : `<div class="tp-kutu">${tp.ik("bilgi")}<span>7×24 ısı haritası <span class="tp-rozet pasif">MVP'de</span></span></div>`);
+  $("tpEkran1").innerHTML = h;
+}
+function ekran2() {
+  const p = $("tpEkran2"), r = st.sonuc;
+  if (!r) { p.innerHTML = `<div class="tp-bos">${tp.ik("katman")}<span>Komün seçin ya da haritada alan çizin.</span></div>`; return; }
+  const kars = st.asama >= 1 && st.kars, ort = st.asama >= 1 ? r.ortA : r.ort;
+  const satir = r.sec.slice(0, 500).map(({ s, v }) => `<tr class="hv-tablo-satir${s === st.detay ? " vurgu" : ""}" data-i="${s.i}" tabindex="0"><td>${s.id}</td><td>${s.frc}</td><td>${s.osm}</td><td>${n0(s.tmjo * yk(s))}</td><td>${n0(v)}</td><td>${n0(s.uz)}</td>${kars ? `<td>${s.k25 >= 1 ? "+" : ""}${virgul((s.k25 - 1) * 100)}</td>` : ""}</tr>`).join("");
+  p.innerHTML = `<div class="hv-satir"><span class="tp-rozet ${r.ms < 100 ? "ok" : "hata"}">${tp.ik("saat", "k")}${msY(r.ms)} ms</span><span class="tp-rozet ${r.sunucu ? "dis" : "pasif"}">${r.sunucu ? "sunucu · simüle" : "tarayıcı belleği"}</span><span class="tp-aciklama">${tp.esc(st.alan.ad)}</span></div>
+    <div class="hv-ozet"><div><small>Segment (yön)</small><b>${n0(r.n)}</b></div><div><small>km yol</small><b>${virgul(r.km)}</b></div>
+      <div><small>Ortalama ${st.asama >= 1 ? "(uz. ağırlıklı)" : ""} · ${birim()}</small><b>${n0(ort)}</b></div><div><small>Maksimum · ${birim()}</small><b>${n0(r.max)}</b></div>
+      ${st.asama >= 1 ? `<div><small>Araç-km (VKT)</small><b>${n0(r.vkt)}</b></div><div><small>Gösterge</small><b>${gostergeAd()} ${st.yil}</b></div>` : ""}</div>
+    <div class="hv-satir"><button class="tp-btn" data-indir="csv" id="hvCsv">${tp.ik("indir", "k")}CSV indir</button><button class="tp-btn" data-indir="geojson">${tp.ik("indir", "k")}GeoJSON indir</button></div>
+    <div class="tp-tablo"><table><thead><tr><th>id</th><th>FRC</th><th>osm_id</th><th>TMJO</th><th>${gostergeAd()} ${saatAd()}</th><th>uzunluk m</th>${kars ? "<th>Δ 2024 %</th>" : ""}</tr></thead><tbody>${satir}</tbody></table></div>
+    <p class="tp-aciklama">Değere göre sıralı, ilk 500 satır. Satıra tıklayınca haritada yaklaşır.</p>`;
+}
+function hepsiniCiz() {
+  boya(); alanCiz(); lejantCiz(); kpiCiz(); ekran1(); ekran2(); formEsitle();
+  if (!$("hvPop").hidden && st.detay) popAc(st.detay);
+}
+
+/* ---------- Harita etkileşimi ---------- */
+const svgNokta = (x, y, ters) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(ters ? svg.getScreenCTM().inverse() : svg.getScreenCTM()); };
+function popAc(s) { // segment açılır penceresi
+  const sc = svgNokta(s.mid[0], s.mid[1]), hr = $("tpHarita").getBoundingClientRect(), pop = $("hvPop");
+  pop.innerHTML = `<button class="tp-ikon-btn" data-kapat aria-label="Kapat">${tp.ik("hata", "k")}</button><b>${s.id}</b> · FRC ${s.frc}<br>TMJA: <b>${n0(s.tmja * yk(s))}</b> araç/gün<br>TMJO: <b>${n0(s.tmjo * yk(s))}</b> araç/gün<br>${saatAd()}: <b>${n0(deger(s))}</b> ${birim()}`;
+  pop.style.left = Math.min(hr.width - 105, Math.max(105, sc.x - hr.left)) + "px";
+  pop.style.top = Math.max(125, sc.y - hr.top) + "px"; pop.hidden = false;
+}
+function vbAyarla(h, sonra) {
+  const b = [...st.vb], t0 = performance.now();
+  const ad = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / 350)), e = k * (2 - k), v = b.map((x, i) => x + (h[i] - x) * e);
+    svg.setAttribute("viewBox", v.join(" ")); if (k < 1) requestAnimationFrame(ad); else { st.vb = [...h]; sonra?.(); } };
+  requestAnimationFrame(ad); $("hvTum").hidden = h[2] === 1000;
+}
+function detaySec(s, yaklas) {
+  st.detay = s; boya(); ekran1(); ekran2();
+  if (yaklas) { const w = 320, hh = 200; vbAyarla([Math.max(0, Math.min(1000 - w, s.mid[0] - w / 2)), Math.max(0, Math.min(625 - hh, s.mid[1] - hh / 2)), w, hh], () => popAc(s)); }
+  else popAc(s);
+  tp.gunluk(`Segment ${s.id}: ${gostergeAd()} ${n0(deger(s))} ${birim()}`, "bilgi");
+}
+function alanAyarla(alan, kaynak) { st.alan = alan; st.renkli = true; $("hvPop").hidden = true; sorgula(kaynak); tabSec(2); }
+function komunSec(i) { const k = KOMUNLER[i]; alanAyarla({ ad: `Komün: ${k.ad}`, p: k.p, komun: i }, `Komün seçildi: ${k.ad}`); }
+function cizBasla() {
+  if (st.ciz) return cizBitir();
+  st.ciz = []; svg.classList.add("ciz"); $("hvPop").hidden = true; formEsitle(); rozetCiz(); alanCiz();
+  tp.gunluk("Alan çizim modu açıldı", "bilgi");
+}
+function cizBitir() {
+  const p = (st.ciz || []).filter((q, i, a) => i === 0 || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 6);
+  st.ciz = null; svg.classList.remove("ciz"); rozetCiz();
+  if (p.length < 3) { alanCiz(); formEsitle(); tp.gunluk("Alan çizimi iptal: en az 3 köşe gerekli", "uyari"); return; }
+  alanAyarla({ ad: `Çizilen alan (${p.length} köşe)`, p }, "Alan çizildi");
+}
+svg.addEventListener("click", (e) => {
+  if (st.ciz) { const p = svgNokta(e.clientX, e.clientY, true); st.ciz.push([Math.round(p.x), Math.round(p.y)]); alanCiz(); return; }
+  const t = e.target;
+  if (t.dataset.i) return detaySec(segs[+t.dataset.i], false);
+  if (t.dataset.y) return detaySec(yollar[+t.dataset.y].segs[0], false);
+  $("hvPop").hidden = true;
+});
+svg.addEventListener("dblclick", () => { if (st.ciz) cizBitir(); });
+$("hvPop").addEventListener("click", (e) => { if (e.target.closest("[data-kapat]")) $("hvPop").hidden = true; });
+$("hvTum").addEventListener("click", () => { $("hvPop").hidden = true; vbAyarla(TAM); });
+
+/* ---------- Araç akışı (temsili) ---------- */
+const koridor = [[2, 1], [4, 1], [6, 1], [4, 0], [9, 0], [11, 0]].map(([i, yatay]) => yatay ? Array.from({ length: C }, (_, c) => D(c, i)) : Array.from({ length: R }, (_, r) => D(i, r)));
+const araclar = [];
+koridor.forEach((pts, k) => {
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  for (let j = 0; j < 3; j++) araclar.push({ pts, L, top: L.at(-1), pos: rnd() * L.at(-1), v: 35 + rnd() * 30 + (k === 4 ? 35 : 0), ters: j === 1, el: svgEl("circle", { r: 5, class: "hv-arac" }, $("hvArac")) });
+});
+function aracKonum(a) {
+  const d = a.ters ? a.top - a.pos : a.pos; let i = 1; while (i < a.L.length - 1 && a.L[i] < d) i++;
+  const t = (d - a.L[i - 1]) / (a.L[i] - a.L[i - 1]), P = a.pts[i - 1], Q = a.pts[i];
+  a.el.setAttribute("cx", P[0] + (Q[0] - P[0]) * t); a.el.setAttribute("cy", P[1] + (Q[1] - P[1]) * t);
+}
+const hareketYok = matchMedia("(prefers-reduced-motion: reduce)").matches; let sonT = performance.now();
+function aracDongu(t) {
+  const dt = Math.max(0, Math.min(.05, (t - sonT) / 1000)); sonT = t;
+  for (const a of araclar) { a.pos = (a.pos + a.v * dt * (st.timer ? st.hiz : .6)) % a.top; aracKonum(a); }
+  requestAnimationFrame(aracDongu);
+}
+araclar.forEach(aracKonum); if (!hareketYok) requestAnimationFrame(aracDongu);
+
+/* ---------- Form olayları ---------- */
+const sekmeSec = tp.sekmeler("tpSekmeler");
+const tabSec = (i) => sekmeSec(document.querySelectorAll("#tpSekmeler [role=tab]")[i]);
+function yenile(kaynak) { if (st.alan) sorgula(kaynak); else { hepsiniCiz(); tp.gunluk(kaynak, "bilgi"); } }
+function saatSec(v) {
+  const once = saatlik(); st.saat = v; yenile(`Saat dilimi: ${saatAd()}`);
+  if (saatlik() && !once) tp.gunluk("Birim araç/saat; renk eşikleri 1/12 oranında küçültüldü (kaba yaklaşım)", "uyari");
+}
+function haritayaGec() { st.renkli = true; hepsiniCiz(); tabSec(1); tp.gunluk(`Haritaya geçildi: ${n0(segs.length)} segment TMJO'ya göre renklendi`, "bilgi"); }
+tp.tekSecim("hvGosterge", (b) => { st.gosterge = b.dataset.g; yenile(`Gösterge: ${gostergeAd()}`); });
+tp.tekSecim("hvSaat", (b) => saatSec(b.dataset.s));
+tp.tekSecim("hvYil", (b) => { st.yil = +b.dataset.y; yenile(`Yıl: ${st.yil}`); });
+$("hvOzel").addEventListener("input", (e) => { st.ozel = +e.target.value; yenile(`Özel saat: ${saatAd()}`); });
+$("hvKars").addEventListener("change", (e) => { st.kars = e.target.checked; yenile(st.kars ? "2024 karşılaştırması açıldı" : "Karşılaştırma kapatıldı"); });
+$("hvFrc").addEventListener("change", (e) => { const f = +e.target.value; e.target.checked ? st.frc.add(f) : st.frc.delete(f); yenile(`FRC ${f} ${e.target.checked ? "açıldı" : "kapatıldı"}`); });
+$("hvKomun").addEventListener("change", (e) => { if (e.target.value === "") return temizle(); komunSec(+e.target.value); });
+$("hvCiz").addEventListener("click", cizBasla);
+function temizle() { st.alan = null; st.sonuc = null; st.ciz = null; svg.classList.remove("ciz"); $("hvPop").hidden = true; rozetCiz(); hepsiniCiz(); tp.gunluk("Seçim temizlendi", "bilgi"); }
+$("hvTemizle").addEventListener("click", temizle);
+$("hvKayitli").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return;
+  if (b.dataset.k === "0") { st.saat = "8"; komunSec(3); } else { st.saat = "gun"; komunSec(1); }
+  tp.gunluk(`Kayıtlı sorgu açıldı: ${b.textContent}`, "ok"); });
+$("tpEkran0").addEventListener("click", (e) => { if (e.target.closest("#hvGec")) haritayaGec(); });
+function satirSec(e) { const tr = e.target.closest("tr[data-i]"); if (tr) detaySec(segs[+tr.dataset.i], true); }
+$("tpEkran2").addEventListener("click", (e) => { const b = e.target.closest("[data-indir]"); if (b) return indir(b.dataset.indir); satirSec(e); });
+$("tpEkran2").addEventListener("keydown", (e) => { if (e.key === "Enter") satirSec(e); });
+function indir(tur) {
+  const r = st.sonuc; if (!r) return;
+  const kars = st.asama >= 1 && st.kars, ll = ([x, y]) => [+(7.62 + x / 1000 * .22).toFixed(6), +(48.64 - y / 625 * .12).toFixed(6)];
+  let metin, ad;
+  if (tur === "csv") {
+    ad = "tmjo_sonuc.csv";
+    metin = [["id", "frc", "osm_id", "tmjo", `deger_${saatlik() ? "arac_saat" : "arac_gun"}`, "uzunluk_m", ...(kars ? ["delta_2024_pct"] : [])].join(","),
+      ...r.sec.map(({ s, v }) => [s.id, s.frc, s.osm, Math.round(s.tmjo * yk(s)), Math.round(v), s.uz, ...(kars ? [((s.k25 - 1) * 100).toFixed(1)] : [])].join(","))].join("\n");
+  } else {
+    ad = "tmjo_sonuc.geojson";
+    metin = JSON.stringify({ type: "FeatureCollection", features: r.sec.map(({ s, v }) => ({ type: "Feature",
+      geometry: { type: "LineString", coordinates: [ll(s.P), ll(s.Q)] }, properties: { id: s.id, frc: s.frc, osm_id: s.osm, tmjo: Math.round(s.tmjo * yk(s)), deger: Math.round(v), uzunluk_m: s.uz } })) });
+  }
+  const url = URL.createObjectURL(new Blob([metin], { type: tur === "csv" ? "text/csv" : "application/geo+json" }));
+  const a = document.createElement("a"); a.href = url; a.download = ad; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  tp.gunluk(`${ad} indirildi (${n0(r.n)} satır, ${virgul(metin.length / 1024)} KB, Blob)`, "ok");
+}
+
+/* ---------- Aşama ---------- */
+function asamaSec(i) {
+  st.asama = i; if (i === 0) { st.kars = false; st.yil = 2025; }
+  ozetCiz(); rozetCiz(); formEsitle();
+  if (st.alan) sorgula(`Aşama ${ASAMALAR[i].ad}: sorgu yeniden çalıştı`); else hepsiniCiz();
+  tp.gunluk(`Aşama seçildi: ${ASAMALAR[i].ad}`, "bilgi");
+}
+tp.tekSecim("tpAsamalar", (b) => asamaSec(+b.dataset.asama));
+
+/* ---------- Simülasyon senaryosu ---------- */
+function olcutDegerlendir() {
+  const o = st.olcumler, enUzun = o.length ? Math.max(...o) : 0, ort = o.length ? o.reduce((a, b) => a + b) / o.length : 0;
+  if (st.asama === 0) {
+    const gec = o.length > 0 && enUzun < 100;
+    tp.gunluk(`Başarı ölçütü ${gec ? "geçti" : "kaldı"}: ${o.length} sorgu, en uzun ${msY(enUzun)} ms (tarayıcı, eşik < 100 ms)`, gec ? "ok" : "hata");
+    tp.bildir(`PoC başarı ölçütü ${gec ? "geçti" : "kaldı"}: en uzun sorgu ${msY(enUzun)} ms`, gec ? "ok" : "hata", 5000);
+    document.querySelector('[data-asama="0"]').classList.toggle("gecti", gec);
+  } else {
+    tp.gunluk(`${ASAMALAR[st.asama].ad}: planda başarı ölçütü yok. Ortalama sorgu ${msY(ort)} ms (sunucu, simüle)`, "uyari");
+    tp.bildir("Bu aşamanın başarı ölçütü planda açık; ölçüm günlüğe yazıldı", "uyari", 5000);
+  }
+}
+const SENARYO = [
+  () => { tabSec(0); tp.gunluk("hazirla.py: aaht sürümü doğrulandı, Eurométropol kesimi alındı", "ok"); tp.gunluk(`TMJO ve hafta içi profil hesaplandı; medyan sapma %${virgul(sapma)}`, "ok"); tp.gunluk("FRC 6–7 kapsaması düşük (%38 / %19)", "uyari"); },
+  haritayaGec,
+  () => komunSec(1),
+  () => { st.ciz = []; svg.classList.add("ciz"); rozetCiz(); ALAN_DEMO.forEach((p, k) => setTimeout(() => { if (!st.ciz) return; st.ciz.push(p); alanCiz(); if (k === ALAN_DEMO.length - 1) cizBitir(); }, 55 * k)); },
+  () => saatSec("8"),
+  () => { st.frc.delete(6); st.frc.delete(7); yenile("FRC 6–7 kapatıldı"); },
+  () => { tabSec(2); tp.gunluk("CSV/GeoJSON hazır (tarayıcıda Blob, ağ isteği yok). İndirmek için düğmeyi kullanın", "ok"); $("hvCsv")?.classList.add("hv-nabiz"); },
+  olcutDegerlendir,
+];
+const saatYaz = (i) => `09:${iki(i * 2)}`;
+function adimAt() {
+  if (st.adim >= SENARYO.length) return durdur(true);
+  const i = st.adim++; tp.zaman(saatYaz(i), (i + 1) / SENARYO.length); SENARYO[i]();
+  if (st.adim >= SENARYO.length && st.timer) durdur(true);
+}
+function durdur(bitti) { clearInterval(st.timer); st.timer = null; tp.calisiyor(false, bitti ? "Yeniden oynat" : "Devam et"); if (bitti) $("tpDurum").querySelector("span").textContent = "Tamamlandı"; }
+function sifirla() {
+  durdur();
+  Object.assign(st, { gosterge: "tmjo", saat: "gun", ozel: 12, frc: new Set(FRCLER), alan: null, renkli: false, sonuc: null, detay: null, yil: 2025, kars: false, olcumler: [], adim: 0, ciz: null });
+  svg.classList.remove("ciz"); $("hvPop").hidden = true; vbAyarla(TAM); rozetCiz(); tabSec(0); hepsiniCiz();
+  tp.calisiyor(false, "Simülasyonu başlat"); tp.zaman("09:00", 0);
+}
+$("tpOynat").addEventListener("click", () => {
+  if (st.timer) return durdur(false);
+  if (st.adim >= SENARYO.length) { sifirla(); tp.gunluk("Simülasyon yeniden başladı", "bilgi"); }
+  st.timer = setInterval(adimAt, 1700 / st.hiz); tp.calisiyor(true); adimAt();
+});
+$("tpAdim").addEventListener("click", () => { if (st.adim >= SENARYO.length) return; adimAt(); if (st.timer) return; if (st.adim < SENARYO.length) tp.calisiyor(false, "Devam et"); else durdur(true); });
+$("tpSifirla").addEventListener("click", () => { sifirla(); tp.gunluk("Simülasyon sıfırlandı", "bilgi"); });
+tp.tekSecim("tpHiz", (b) => { st.hiz = +b.dataset.hiz; if (st.timer) { clearInterval(st.timer); st.timer = setInterval(adimAt, 1700 / st.hiz); } tp.gunluk(`Oynatma hızı ${b.textContent}`, "bilgi"); });
+
+/* ---------- Açılış ---------- */
+tp.isaretler([{ oran: 1 / 8, etiket: "Hazırlık" }, { oran: 3 / 8, etiket: "Komün" }, { oran: 5 / 8, etiket: "Saat" }, { oran: 7 / 8, etiket: "İndir" }]);
+tp.zaman("09:00", 0); ekran0(); ozetCiz(); rozetCiz(); hepsiniCiz();
+tp.gunluk(`Sahte HTV veri seti üretildi: ${n0(segs.length)} segment (yön), ${KOMUNLER.length} şematik komün`, "bilgi");
+</script>
+</body>
+</html>
